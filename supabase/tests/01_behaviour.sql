@@ -1,0 +1,309 @@
+-- Behaviour tests for the AURÉLLE schema. Local harness only.
+-- Each check raises an exception (and stops the run) if a rule is broken.
+\set ON_ERROR_STOP 1
+\set QUIET 1
+
+create schema t;
+grant usage on schema t to anon, authenticated, service_role;
+
+create function t.expect_error(p_sql text, p_pattern text, p_label text) returns void
+language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if sqlerrm ~* p_pattern then
+      raise notice 'PASS  %', p_label;
+      return;
+    end if;
+    raise exception 'FAIL  % (wrong error: %)', p_label, sqlerrm;
+  end;
+  raise exception 'FAIL  % (no error raised)', p_label;
+end $$;
+
+create function t.ok(p_cond boolean, p_label text) returns void language plpgsql as $$
+begin
+  if p_cond is not true then raise exception 'FAIL  %', p_label; end if;
+  raise notice 'PASS  %', p_label;
+end $$;
+grant execute on all functions in schema t to anon, authenticated, service_role;
+
+create table t.ctx (k text primary key, v text);
+grant all on t.ctx to anon, authenticated, service_role;
+
+-- Test fixture: keep the kitchen open around the clock so ordering tests run any time.
+update public.opening_hours set opens_at = '00:00', closes_at = '23:59', is_closed = false;
+insert into t.ctx values
+  ('date', (public.restaurant_now()::date + 3)::text),
+  ('jollof', (select id::text from public.menu_items where slug = 'aurelle-signature-jollof')),
+  ('fondant', (select id::text from public.menu_items where slug = 'chocolate-fondant')),
+  ('vi', (select id::text from public.delivery_zones where name = 'Victoria Island'));
+
+-- ===================================================================
+\echo '--- Accounts and roles'
+-- ===================================================================
+-- Someone registers with the admin's email but has NOT confirmed it.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'OkonGoodwill13@gmail.com');
+select t.ok((select role = 'customer' from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'),
+  'unconfirmed sign-up with admin email stays customer');
+-- Confirming the inbox grants admin from the invite.
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000a1';
+select t.ok((select role = 'admin' from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'),
+  'confirmed admin email becomes admin');
+select t.ok((select accepted_at is not null from public.staff_invites where email = 'okongoodwill13@gmail.com'),
+  'admin invite marked accepted');
+
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000c1', 'ada@example.com', now(), '{"full_name":"Ada Obi"}'),
+  ('00000000-0000-0000-0000-0000000000c2', 'tunde@example.com', now(), '{}');
+select t.ok((select count(*) = 2 from public.profiles where role = 'customer' and email in ('ada@example.com','tunde@example.com')),
+  'normal sign-ups are customers');
+
+-- Customer session
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select t.expect_error($$update public.profiles set role = 'admin' where id = auth.uid()$$,
+  'role_change_not_allowed', 'customer cannot promote themself');
+update public.profiles set full_name = 'Ada O.', phone = '08030000000' where id = auth.uid();
+select t.ok((select full_name = 'Ada O.' from public.profiles where id = auth.uid()), 'customer edits own name and phone');
+select t.expect_error($$update public.profiles set email = 'x@y.com' where id = auth.uid()$$,
+  'permission denied', 'customer cannot change own email column');
+select t.ok((select count(*) = 1 from public.profiles), 'customer sees only own profile');
+select t.ok((select count(*) = 0 from public.restaurant_settings_private), 'customer cannot read private settings (0 rows)');
+reset role;
+
+-- Admin cannot change own role (protects against losing the last admin)
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.expect_error($$update public.profiles set role = 'customer' where id = auth.uid()$$,
+  'cannot_change_own_role', 'admin cannot change own role');
+-- Admin invites a staff member
+insert into public.staff_invites (email, role, invited_by) values ('chef.k@example.com', 'staff', auth.uid());
+reset role;
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000e1', 'chef.k@example.com', now());
+select t.ok((select role = 'staff' from public.profiles where id = '00000000-0000-0000-0000-0000000000e1'),
+  'invited staff becomes staff on confirmed sign-up');
+
+-- Expired and revoked invites grant nothing
+insert into public.staff_invites (email, role, expires_at) values ('late@example.com', 'staff', now() - interval '1 day');
+insert into public.staff_invites (email, role, revoked_at) values ('gone@example.com', 'admin', now());
+insert into auth.users (email, email_confirmed_at) values ('late@example.com', now()), ('gone@example.com', now());
+select t.ok((select bool_and(role = 'customer') from public.profiles where email in ('late@example.com','gone@example.com')),
+  'expired or revoked invites grant nothing');
+
+-- ===================================================================
+\echo '--- Reservations'
+-- ===================================================================
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select count(*) > 0 from public.get_available_slots((select v::date from t.ctx where k='date'), 2)),
+  'guest can list slots');
+
+insert into t.ctx select 'r1_token', track_token
+from public.create_reservation((select v::date from t.ctx where k='date'), '19:00', 2, 'Guest Two', 'g2@example.com',
+  '08011112222', 'date_night', 'Window please', null, '11111111-1111-1111-1111-111111111111');
+select t.ok((select length(v) = 48 from t.ctx where k = 'r1_token'), 'guest booking returns a private 48-char token');
+
+select t.ok((select is_duplicate and track_token is null from public.create_reservation(
+  (select v::date from t.ctx where k='date'), '19:00', 2, 'Guest Two', 'g2@example.com', '08011112222',
+  'date_night', null, null, '11111111-1111-1111-1111-111111111111')), 'double submit returns the same booking');
+
+select t.expect_error($$select * from public.reservations$$, 'permission denied', 'guest cannot read reservations table');
+select t.expect_error($$select public.get_reservation_by_token('abc')$$, 'permission denied',
+  'guest cannot call token lookup directly (server only)');
+select t.expect_error($$select * from public.create_reservation(public.restaurant_now()::date - 1, '19:00', 2,
+  'X Y', 'x@y.com', '08011112222', 'none', null, null, gen_random_uuid())$$, 'date_in_past', 'past date rejected');
+select t.expect_error($$select * from public.create_reservation(public.restaurant_now()::date + 3, '19:10', 2,
+  'X Y', 'x@y.com', '08011112222', 'none', null, null, gen_random_uuid())$$, 'invalid_slot', 'off-grid time rejected');
+select t.expect_error($$select * from public.create_reservation(public.restaurant_now()::date + 3, '23:30', 2,
+  'X Y', 'x@y.com', '08011112222', 'none', null, null, gen_random_uuid())$$, 'outside_hours', 'slot inside 90-min cut-off rejected');
+select t.expect_error($$select * from public.create_reservation(public.restaurant_now()::date + 3, '19:00', 20,
+  'X Y', 'x@y.com', '08011112222', 'none', null, null, gen_random_uuid())$$, 'party_size', 'party over online max rejected');
+reset role;
+
+-- Stored as a hash, not the raw token
+select t.ok((select r.track_token_hash = public.hash_token(c.v) and r.track_token_hash <> c.v
+  from public.reservations r, t.ctx c where c.k = 'r1_token' and r.email = 'g2@example.com'),
+  'only the token hash is stored');
+
+-- Server lookup by token
+set role service_role;
+select t.ok((select (public.get_reservation_by_token(v) ->> 'status') = 'pending' from t.ctx where k='r1_token'),
+  'server finds booking by token; status is pending');
+select t.ok(public.get_reservation_by_token('wrong') is null, 'wrong token finds nothing');
+reset role;
+
+-- Deposits: 8+ guests and private dining
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+insert into t.ctx select 'big', reservation_id::text from public.create_reservation(
+  (select v::date from t.ctx where k='date'), '20:00', 9, 'Ada Obi', 'ada@example.com', '08030000000',
+  'birthday', null, null, gen_random_uuid());
+select t.ok((select deposit_required and deposit_amount_kobo = 2000000 and user_id = auth.uid()
+  from public.reservations where id = (select v::uuid from t.ctx where k='big')),
+  '9 guests needs ₦20,000 deposit and links to the customer');
+insert into t.ctx select 'pd', reservation_id::text from public.create_reservation(
+  (select v::date from t.ctx where k='date'), '20:30', 4, 'Ada Obi', 'ada@example.com', '08030000000',
+  'business', null, 'private-dining', gen_random_uuid());
+select t.ok((select deposit_amount_kobo = 5000000 from public.reservations where id = (select v::uuid from t.ctx where k='pd')),
+  'private dining needs ₦50,000 deposit');
+select t.ok((select count(*) = 2 from public.reservations), 'customer sees only own reservations');
+update public.reservations set status = 'confirmed' where id = (select v::uuid from t.ctx where k='big');
+reset role;
+select t.ok((select status = 'pending' from public.reservations where id = (select v::uuid from t.ctx where k='big')),
+  'customer cannot confirm their own booking (no rows changed)');
+
+-- Other customer cannot see Ada's bookings
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c2', false);
+select t.ok((select count(*) = 0 from public.reservations), 'another customer sees none of them');
+reset role;
+
+-- Staff cannot confirm an unpaid deposit booking
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);
+select t.expect_error($$update public.reservations set status = 'confirmed' where id = (select v::uuid from t.ctx where k='big')$$,
+  'reservations_confirm_needs_deposit', 'deposit booking cannot be confirmed before payment');
+reset role;
+
+-- Server verifies deposit through Paystack
+set role service_role;
+select public.attach_deposit_payment((select v::uuid from t.ctx where k='big'), 'PSK-DEP-1');
+select t.expect_error($$select public.mark_deposit_paid('PSK-DEP-1', 100)$$, 'amount_mismatch', 'deposit with wrong amount rejected');
+select public.mark_deposit_paid('PSK-DEP-1', 2000000);
+select t.ok((select public.mark_deposit_paid('PSK-DEP-1', 2000000) is not null), 'repeat verification is harmless');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);
+update public.reservations set status = 'confirmed' where id = (select v::uuid from t.ctx where k='big');
+select t.ok((select status = 'confirmed' from public.reservations where id = (select v::uuid from t.ctx where k='big')),
+  'staff confirms once deposit is paid');
+update public.reservations set status = 'cancelled' where id = (select v::uuid from t.ctx where k='big');
+select t.ok((select deposit_refund_status = 'pending' from public.reservations where id = (select v::uuid from t.ctx where k='big')),
+  'cancelling a paid deposit queues a refund');
+select t.expect_error($$update public.reservations set deposit_refund_status = 'refunded' where id = (select v::uuid from t.ctx where k='big')$$,
+  'refund_admin_only', 'staff cannot mark refunds');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+update public.reservations set deposit_refund_status = 'refunded' where id = (select v::uuid from t.ctx where k='big');
+select t.ok((select deposit_refunded_at is not null from public.reservations where id = (select v::uuid from t.ctx where k='big')),
+  'admin marks refund; timestamp recorded');
+select t.expect_error($$update public.reservations set status = 'pending' where id = (select v::uuid from t.ctx where k='big')$$,
+  'invalid_reservation_transition', 'cancelled booking cannot be reopened');
+reset role;
+
+select t.ok((select count(*) >= 1 from public.notifications where user_id = '00000000-0000-0000-0000-0000000000c1'),
+  'customer receives in-app notification on status change');
+
+-- Capacity counts guests, not bookings
+update public.restaurant_settings_private set covers_per_slot = 10;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select * from public.create_reservation((select v::date from t.ctx where k='date'), '13:00', 6, 'A B', 'a@b.com', '08011112222', 'none', null, null, gen_random_uuid()) \gset
+select t.expect_error($$select * from public.create_reservation((select v::date from t.ctx where k='date'), '13:00', 5,
+  'C D', 'c@d.com', '08011112222', 'none', null, null, gen_random_uuid())$$, 'slot_full', '6 + 5 guests exceeds 10 covers');
+select t.ok((select count(*) = 1 from public.create_reservation((select v::date from t.ctx where k='date'), '13:00', 4,
+  'E F', 'e@f.com', '08011112222', 'none', null, null, gen_random_uuid())), '6 + 4 guests fits exactly');
+select t.ok((select not available from public.get_available_slots((select v::date from t.ctx where k='date'), 1) where slot_time = '13:00'),
+  'full slot shows as unavailable');
+reset role;
+
+-- ===================================================================
+\echo '--- Orders'
+-- ===================================================================
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+insert into t.ctx select 'o1_token', track_token from public.create_order(
+  jsonb_build_array(jsonb_build_object('menu_item_id', (select v from t.ctx where k='jollof'), 'qty', 1),
+                    jsonb_build_object('menu_item_id', (select v from t.ctx where k='jollof'), 'qty', 1)),
+  'delivery', (select v::uuid from t.ctx where k='vi'), 'Guest Buyer', 'buyer@example.com', '08022223333',
+  '12 Akin Adesola Street', null, 'paystack', null, '22222222-2222-2222-2222-222222222222');
+select t.ok((select is_duplicate from public.create_order('[]'::jsonb, 'pickup', null, 'x', 'x@y.com', '0', null, null,
+  'cash', null, '22222222-2222-2222-2222-222222222222')), 'double tap returns the existing order, no new one');
+select t.expect_error($$select * from public.orders$$, 'permission denied', 'guest cannot read orders table');
+select t.expect_error($$select * from public.create_order('[{"menu_item_id":"00000000-0000-0000-0000-000000000000","qty":1}]',
+  'pickup', null, 'X Y', 'x@y.com', '08011112222', null, null, 'cash', null, gen_random_uuid())$$, 'item_unavailable', 'unknown dish rejected');
+select t.expect_error(format($$select * from public.create_order('[{"menu_item_id":"%s","qty":99}]',
+  'pickup', null, 'X Y', 'x@y.com', '08011112222', null, null, 'cash', null, gen_random_uuid())$$, (select v from t.ctx where k='jollof')),
+  'invalid_quantity', 'silly quantity rejected');
+select t.expect_error(format($$select * from public.create_order('[{"menu_item_id":"%s","qty":1}]',
+  'delivery', null, 'X Y', 'x@y.com', '08011112222', '1 Some Road', null, 'cash', null, gen_random_uuid())$$, (select v from t.ctx where k='jollof')),
+  'zone_not_supported', 'delivery outside zones rejected (pickup offered instead)');
+reset role;
+
+select t.ok((select subtotal_kobo = 3000000 and delivery_fee_kobo = 250000 and total_kobo = 3250000
+  from public.orders where email = 'buyer@example.com'), 'server totals: 2 x ₦15,000 + ₦2,500 = ₦32,500');
+select t.ok((select qty = 2 and name_snapshot = 'AURÉLLE Signature Jollof' from public.order_items
+  where order_id = (select id from public.orders where email = 'buyer@example.com')), 'duplicate lines merged, name snapshot saved');
+
+-- Admin marks a dish unavailable: it can no longer be ordered
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+update public.menu_items set is_available = false where slug = 'chocolate-fondant';
+reset role;
+set role anon;
+select t.expect_error(format($$select * from public.create_order('[{"menu_item_id":"%s","qty":1}]',
+  'pickup', null, 'X Y', 'x@y.com', '08011112222', null, null, 'cash', null, gen_random_uuid())$$, (select v from t.ctx where k='fondant')),
+  'item_unavailable', 'unavailable dish cannot be ordered');
+select t.ok((select not is_available from public.menu_items where slug = 'chocolate-fondant'), 'public menu reflects the admin change');
+reset role;
+
+-- Card order cannot enter the kitchen before payment is verified
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.expect_error($$update public.orders set status = 'confirmed' where email = 'buyer@example.com'$$,
+  'orders_paystack_before_kitchen', 'unpaid card order cannot be confirmed');
+reset role;
+
+set role service_role;
+select public.attach_order_payment((select id from public.orders where email = 'buyer@example.com'), 'PSK-ORD-1');
+select t.ok(public.record_payment_event('PSK-ORD-1:charge.success', 'PSK-ORD-1', 'charge.success', 3250000, '{}'), 'first webhook recorded');
+select t.ok(not public.record_payment_event('PSK-ORD-1:charge.success', 'PSK-ORD-1', 'charge.success', 3250000, '{}'), 'replayed webhook ignored');
+select t.expect_error($$select public.mark_order_paid('PSK-ORD-1', 1000)$$, 'amount_mismatch', 'underpayment rejected');
+select public.mark_order_paid('PSK-ORD-1', 3250000);
+select t.ok((select (public.get_order_by_token(v) ->> 'payment_status') = 'paid' from t.ctx where k='o1_token'),
+  'guest tracking shows paid after server verification');
+reset role;
+
+-- Signed-in customer order, then staff workflow
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select * from public.create_order(format('[{"menu_item_id":"%s","qty":1}]', (select v from t.ctx where k='jollof'))::jsonb,
+  'pickup', null, 'Ada Obi', 'ada@example.com', '08030000000', null, null, 'cash', null, gen_random_uuid()) \gset ada_
+select t.ok((select count(*) = 1 from public.orders), 'customer sees own order only');
+select t.expect_error($$update public.orders set total_kobo = 1 where user_id = auth.uid()$$, 'permission denied',
+  'customer cannot change order total');
+select t.expect_error($$update public.orders set payment_status = 'paid' where user_id = auth.uid()$$, 'permission denied',
+  'customer cannot mark own order paid');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e1', false);
+select t.ok((select count(*) = 2 from public.orders), 'staff sees the unassigned queue');
+select t.expect_error($$update public.orders set assigned_to = '00000000-0000-0000-0000-0000000000a1' where order_no = '$$ || :'ada_order_no' || $$'$$,
+  'staff_can_only_claim_for_self|row-level security', 'staff cannot assign orders to others');
+update public.orders set assigned_to = auth.uid(), status = 'confirmed' where order_no = :'ada_order_no';
+update public.orders set status = 'preparing' where order_no = :'ada_order_no';
+select t.expect_error($$update public.orders set status = 'delivered' where order_no = '$$ || :'ada_order_no' || $$'$$,
+  'invalid_order_transition', 'cannot skip from preparing to delivered');
+update public.menu_items set price_kobo = 1;  -- RLS: matches 0 rows for staff
+select t.expect_error($$select public.admin_overview()$$, 'admin_only', 'staff cannot see revenue overview');
+reset role;
+-- Staff update attempt on menu affected nothing even if no error surfaced
+select t.ok((select min(price_kobo) > 1 from public.menu_items), 'menu prices untouched by staff');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select t.ok((select status = 'preparing' from public.orders where order_no = :'ada_order_no'),
+  'customer sees status updated by staff');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.ok((select (public.admin_overview() ->> 'total_orders')::int = 2), 'admin overview counts orders');
+reset role;
+
+\echo '--- ALL CHECKS PASSED'

@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* AURÉLLE design tokens.
+   The five brand colours from the brief, nothing more. Gold is an accent:
+   rules, labels, focus rings and one button style. Never a background or gradient. */
+@theme {
+  --color-midnight: #101010;
+  --color-ivory: #f5f0e8;
+  --color-gold: #c6a46a;
+  --color-taupe: #9b9285;
+  --color-brown: #33251f;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+
+  /* Fluid display sizes for the editorial headings */
+  --text-display-xl: clamp(3.25rem, 8vw, 8.5rem);
+  --text-display-lg: clamp(2.5rem, 5.5vw, 5.5rem);
+  --text-display-md: clamp(2rem, 3.6vw, 3.5rem);
+
+  --tracking-label: 0.22em;
+  --radius-image: 2px;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-midnight);
+    color: var(--color-ivory);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-midnight);
+  }
+}
+
+/* Small uppercase labels: DM Sans with wide tracking, as the brief specifies. */
+@utility label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* Respect the phone's reduced motion setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
