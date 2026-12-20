@@ -291,7 +291,7 @@ from (values
    'Bottle. Light, fresh and gently sparkling.',
    3200000, false, 31, array[]::text[]),
 
-  ('drinks', 'Moët et Chandon Brut Impérial', 'mo-t-et-chandon-brut-imperial',
+  ('drinks', 'Moët et Chandon Brut Impérial', 'moet-et-chandon-brut-imperial',
    'Bottle. The celebration classic.',
    9500000, false, 32, array[]::text[]),
 
