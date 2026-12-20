@@ -15,7 +15,7 @@ There are three locks, and each one would stop an attacker on its own:
 | Location | Runs in | Can hold secrets |
 | --- | --- | --- |
 | `lib/server/*` | server only (`import "server-only"`) | yes: Paystack secret, Resend key |
-| `lib/supabase/admin.ts` | server only | yes: service role key |
+| `lib/supabase/admin.ts` | server only | yes: Supabase secret key |
 | `lib/supabase/server.ts` | server only | no, anon key acting as the visitor |
 | `lib/supabase/browser.ts` | browser | no, anon key |
 | `lib/env.ts`, `lib/money.ts`, `lib/time.ts`, `lib/errors.ts`, `lib/auth/roles.ts` | anywhere | no |
@@ -28,14 +28,14 @@ If a browser component imports a `server-only` file, the build fails. A secret c
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | public | Absolute URLs, Open Graph data, Paystack callback |
 | `NEXT_PUBLIC_SUPABASE_URL` | public | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | Anon key, always filtered by RLS |
-| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | public | Paystack test public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | server | Payments, webhooks, guest tracking |
-| `PAYSTACK_SECRET_KEY` | server | Verify payments and webhook signatures |
-| `RESEND_API_KEY` | server | Transactional email |
-| `EMAIL_FROM` | server | Sender name and address |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public | Publishable key (`sb_publishable_`), always filtered by RLS |
+| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | public | Paystack test public key (optional until Phase 5) |
+| `SUPABASE_SECRET_KEY` | server | Secret key (`sb_secret_`): payments, webhooks, guest tracking |
+| `PAYSTACK_SECRET_KEY` | server | Verify payments and webhook signatures (optional until Phase 5) |
+| `RESEND_API_KEY` | server | Transactional email (optional until Phase 5) |
+| `EMAIL_FROM` | server | Sender name and address (optional until Phase 5) |
 
-Real values live only in Vercel (and `.env.local`, which git ignores). `.env.example` is the committed template.
+Secrets are read only when the feature that needs them runs, so the site deploys before Paystack and Resend are configured. Real values live only in Vercel (and `.env.local`, which git ignores). `.env.example` is the committed template.
 
 ## 4. Database
 

@@ -7,7 +7,7 @@ import { publicEnv } from "@/lib/env";
 // Still uses the anon key, so RLS applies exactly as it would in the browser.
 export async function supabaseServer() {
   const cookieStore = await cookies();
-  return createServerClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+  return createServerClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {

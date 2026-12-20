@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { serverEnv } from "@/lib/server/env";
+import { secret } from "@/lib/server/env";
 
 const BASE = "https://api.paystack.co";
 
@@ -10,7 +10,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${serverEnv().PAYSTACK_SECRET_KEY}`,
+      Authorization: `Bearer ${secret("PAYSTACK_SECRET_KEY")}`,
       "Content-Type": "application/json",
       ...init?.headers,
     },
@@ -52,7 +52,7 @@ export function verifyTransaction(reference: string) {
 // Webhooks are signed with HMAC SHA512 of the raw body using our secret key.
 export function isValidWebhookSignature(rawBody: string, signature: string | null) {
   if (!signature) return false;
-  const expected = crypto.createHmac("sha512", serverEnv().PAYSTACK_SECRET_KEY).update(rawBody).digest("hex");
+  const expected = crypto.createHmac("sha512", secret("PAYSTACK_SECRET_KEY")).update(rawBody).digest("hex");
   const a = Buffer.from(expected);
   const b = Buffer.from(signature);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
