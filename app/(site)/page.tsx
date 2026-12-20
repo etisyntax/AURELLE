@@ -1,9 +1,32 @@
-export default function Page() {
+import { Hero } from "@/components/home/Hero";
+import { House, Signature, Philosophy, PrivateDining } from "@/components/home/Sections";
+import { Experiences } from "@/components/home/Experiences";
+import { Reviews } from "@/components/home/Reviews";
+import { Visit } from "@/components/home/Visit";
+import { getBranches, getOpeningHours, getReviews, getSignatureDishes, hoursSummary } from "@/lib/data/public";
+
+// Rebuilt in the background at most every five minutes, so menu prices,
+// reviews and opening hours changed in the dashboard show up without a deploy.
+export const revalidate = 300;
+
+const SIGNATURE_SLUGS = ["grilled-tiger-prawns", "aurelle-signature-jollof", "grilled-ribeye-steak"];
+
+export default async function HomePage() {
+  const [branches, reviews, hours, dishes] = await Promise.all([
+    getBranches(), getReviews(), getOpeningHours(), getSignatureDishes(SIGNATURE_SLUGS),
+  ]);
   return (
-    <main className="mx-auto flex min-h-[70svh] max-w-3xl flex-col justify-center px-6 py-24">
-      <p className="label text-gold">AURÉLLE</p>
-      <h1 className="mt-6 text-display-md">Foundation in place.</h1>
-      <p className="mt-4 text-taupe">Route reserved. Built in Phase 3 after design approval.</p>
-    </main>
+    <>
+      <Hero branches={branches} />
+      <main>
+        <House />
+        <Signature dishes={dishes} />
+        <Philosophy />
+        <Experiences />
+        <PrivateDining />
+        <Reviews reviews={reviews} />
+        <Visit branches={branches} hours={hoursSummary(hours)} />
+      </main>
+    </>
   );
 }

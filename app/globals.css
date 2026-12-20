@@ -71,3 +71,72 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Editorial building blocks shared across the site (matches the Claude Design canvas)
+   --------------------------------------------------------------------------- */
+@utility wrap {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 56px;
+  box-sizing: border-box;
+  @media (max-width: 860px) {
+    padding-inline: 22px;
+  }
+}
+
+/* Small uppercase eyebrow text */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+/* Links: a gold underline that draws in from the left on hover */
+@utility lnk {
+  background: linear-gradient(var(--color-gold), var(--color-gold)) left bottom / 0 1px no-repeat;
+  transition: background-size 0.6s var(--ease-editorial), color 0.3s;
+  &:hover {
+    background-size: 100% 1px;
+    color: var(--color-gold);
+  }
+}
+
+@layer components {
+  .btn-gold {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 0 34px;
+    background: var(--color-gold); color: var(--color-midnight); border: 1px solid var(--color-gold);
+    font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
+    transition: background-color .4s, border-color .4s, color .4s;
+  }
+  .btn-gold:hover { background: var(--color-ivory); border-color: var(--color-ivory); }
+  .btn-line {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 48px; padding: 0 34px; border: 1px solid currentColor;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
+    transition: background-color .4s, color .4s, border-color .4s;
+  }
+  .btn-line:hover { border-color: var(--color-gold); color: var(--color-gold); }
+  .zoom-wrap { overflow: hidden; }
+  .zoom-wrap > * { transition: transform 1.4s var(--ease-editorial); }
+  .zoom-wrap:hover > * { transform: scale(1.04); }
+  .row .arrow { transition: transform .5s var(--ease-editorial), color .3s; }
+  .row:hover .arrow { transform: translateX(8px); color: var(--color-gold); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+.rise { animation: rise 1.4s var(--ease-editorial) both; }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } }
+.sheet-up { animation: sheet-up .45s var(--ease-editorial) both; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, rgba(245,240,232,.04) 25%, rgba(245,240,232,.09) 50%, rgba(245,240,232,.04) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}

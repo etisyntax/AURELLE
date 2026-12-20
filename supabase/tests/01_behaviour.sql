@@ -33,6 +33,7 @@ grant all on t.ctx to anon, authenticated, service_role;
 
 -- Test fixture: keep the kitchen open around the clock so ordering tests run any time.
 update public.opening_hours set opens_at = '00:00', closes_at = '23:59', is_closed = false;
+update public.restaurant_settings set order_cutoff_minutes = 0, reservation_lead_minutes = 0;
 insert into t.ctx values
   ('date', (public.restaurant_now()::date + 3)::text),
   ('jollof', (select id::text from public.menu_items where slug = 'aurelle-signature-jollof')),
