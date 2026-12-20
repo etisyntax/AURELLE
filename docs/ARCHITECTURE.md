@@ -50,6 +50,7 @@ Real values live only in Vercel (and `.env.local`, which git ignores). `.env.exa
 | `20261220000500_rls_policies.sql` | Privileges, RLS policies, Realtime publication |
 | `20261220000600_indexes.sql` | Indexes matched to real queries |
 | `20261220000700_seed.sql` | Fictional working data from the brief |
+| `20261220000800_full_menu.sql` | Expands the menu to 100 items (58 dishes, 42 drinks) |
 
 Run them in this order, once each, in the Supabase SQL editor. Later changes go in new files with later timestamps. A migration that has already run is never edited.
 
