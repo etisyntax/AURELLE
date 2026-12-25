@@ -18,7 +18,7 @@ export function LegalPage({ eyebrow, title, updated, sections, intro }: {
         <nav aria-label="On this page" className="md:sticky md:top-8 md:col-span-3 md:self-start">
           <p className="text-[10px] tracking-[0.3em] text-gold">ON THIS PAGE</p>
           <ol className="mt-4 space-y-2 text-sm">
-            {sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="lnk text-ivory/75">{s.title}</a></li>)}
+            {sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="lnk hit text-ivory/75">{s.title}</a></li>)}
           </ol>
         </nav>
         <article className="max-w-[680px] md:col-span-8 md:col-start-5 [&_a]:underline [&_a]:decoration-ivory/30 [&_a]:underline-offset-4 [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-5">

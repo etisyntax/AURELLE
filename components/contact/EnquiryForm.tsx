@@ -110,7 +110,7 @@ function Form({ branches, topic: fixedTopic, defaultTopic = "general", experienc
       <button type="submit" disabled={state === "sending"} className="btn-gold sm:col-span-2 disabled:opacity-60">
         {state === "sending" ? "Sending…" : "Send message"}
       </button>
-      <p className="-mt-3 text-xs text-ivory/45 sm:col-span-2">We use your details only to reply. See our <a href="/privacy" className="lnk">privacy notice</a>.</p>
+      <p className="-mt-3 text-xs text-ivory/45 sm:col-span-2">We use your details only to reply. See our <a href="/privacy" className="lnk hit">privacy notice</a>.</p>
     </form>
   );
 }

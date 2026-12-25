@@ -26,13 +26,13 @@ export function SiteFooter({ branches }: { branches: Branch[] }) {
           {branches.map((b) => (
             <div key={b.slug} className="md:col-span-3">
               <div className="font-display text-[26px]">{b.city}</div>
-              <p className="mt-2.5 leading-[1.7] text-taupe">{b.street}<br />{b.area}<br /><a href={`tel:${b.phone.replace(/\s/g, "")}`} className="lnk">{b.phone}</a></p>
+              <p className="mt-2.5 leading-[1.7] text-taupe">{b.street}<br />{b.area}<br /><a href={`tel:${b.phone.replace(/\s/g, "")}`} className="lnk hit">{b.phone}</a></p>
             </div>
           ))}
           <nav aria-label="Footer" className="flex flex-col gap-2.5 md:col-span-3">
             <span className="eyebrow mb-1 text-[10px] text-gold">Explore</span>
             {[["/menu", "Menu"], ["/experiences", "Experiences"], ["/reservations", "Reservations"], ["/order", "Order Online"], ["/contact", "Contact"]].map(([h, l]) => (
-              <Link key={h} href={h} className="lnk self-start">{l}</Link>
+              <Link key={h} href={h} className="lnk hit self-start">{l}</Link>
             ))}
           </nav>
         </div>
@@ -47,7 +47,7 @@ export function SiteFooter({ branches }: { branches: Branch[] }) {
               </a>
             ))}
           </div>
-          <span className="flex gap-6"><Link href="/privacy" className="lnk">Privacy</Link><Link href="/terms" className="lnk">Terms</Link><Link href="/privacy#cookies" className="lnk">Cookies</Link></span>
+          <span className="flex gap-6"><Link href="/privacy" className="lnk hit">Privacy</Link><Link href="/terms" className="lnk hit">Terms</Link><Link href="/privacy#cookies" className="lnk hit">Cookies</Link></span>
         </div>
       </div>
     </footer>

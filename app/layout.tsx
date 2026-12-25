@@ -44,7 +44,10 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "AURÉLLE",
     locale: "en_NG",
+    title: "AURÉLLE | Modern Dining in Lagos, Abuja and Port Harcourt",
+    description: "Book a table or order online from AURÉLLE in Lagos, Abuja and Port Harcourt.",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

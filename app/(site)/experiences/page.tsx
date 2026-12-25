@@ -72,7 +72,7 @@ export default async function ExperiencesPage() {
         <p className="eyebrow tracking-[0.3em] text-gold">Experiences</p>
         <h1 className="mt-4 font-display text-[52px] font-light leading-[0.95] md:text-[96px]">Every kind of <em>evening</em>.</h1>
         <nav aria-label="Experiences" className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm">
-          {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="lnk text-ivory/80">{s.title}</a>)}
+          {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="lnk hit text-ivory/80">{s.title}</a>)}
         </nav>
       </section>
 
@@ -104,7 +104,7 @@ export default async function ExperiencesPage() {
                 <div className="mt-8 flex flex-wrap items-center gap-6">
                   <Link href={s.cta.href} className="btn-gold min-h-[52px] px-[26px]">{s.cta.label}</Link>
                   {s.id !== "corporate-dining" && (
-                    <Link href={`/experiences?topic=${s.id === "private-dining" ? "private-dining" : s.id === "celebrations" ? "celebration" : "general"}#enquire`} className="lnk text-sm text-ivory/75">Ask a question</Link>
+                    <Link href={`/experiences?topic=${s.id === "private-dining" ? "private-dining" : s.id === "celebrations" ? "celebration" : "general"}#enquire`} className="lnk hit text-sm text-ivory/75">Ask a question</Link>
                   )}
                 </div>
               </div>

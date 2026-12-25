@@ -175,3 +175,10 @@
   background-position: right 10px center;
   padding-right: 32px;
 }
+
+/* Bigger tap area for small text links and buttons, without moving anything:
+   an invisible layer reaches about 10px past the text on every side. */
+@utility hit {
+  position: relative;
+  &::after { content: ""; position: absolute; inset: -10px -6px; }
+}

@@ -36,7 +36,7 @@ export function Hero({ branches, hours }: { branches: Branch[]; hours: HoursRow[
             </h1>
             <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
               <p className="text-ivory/80">Modern dining in Lagos, Abuja and Port Harcourt.</p>
-              <Link href="/menu" className="lnk eyebrow pb-[5px]">View the menu</Link>
+              <Link href="/menu" className="lnk hit eyebrow pb-[5px]">View the menu</Link>
             </div>
           </div>
           <p className="mb-1.5 hidden whitespace-nowrap text-[11px] tracking-[0.14em] text-ivory/60 md:block">

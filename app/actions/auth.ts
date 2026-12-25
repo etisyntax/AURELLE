@@ -92,3 +92,40 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/sign-in");
 }
+
+const resetSchema = z.object({ email });
+
+/** Emails a reset link. Same reply whether or not the account exists. */
+export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = resetSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message, field: "email", values: keep(formData, ["email"]) };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  });
+  // Supabase limits how often reset emails go out; tell the person to wait.
+  if (error && /rate|too many|seconds/i.test(error.message)) return { error: friendly(error.message), values: keep(formData, ["email"]) };
+  return { sent: parsed.data.email };
+}
+
+const newPasswordSchema = z.object({ password, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { message: "The two passwords don't match.", path: ["confirm"] });
+
+/** Sets a new password for someone who arrived from the reset email. */
+export async function setNewPassword(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = newPasswordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { error: issue.message, field: String(issue.path[0]) };
+  }
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "This reset link has expired. Ask for a new one." };
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (/different from the old/i.test(error.message)) return { error: "Choose a password you haven't used before.", field: "password" };
+    return { error: friendly(error.message) };
+  }
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  redirect(homeFor((profile?.role ?? "customer") as AppRole));
+}

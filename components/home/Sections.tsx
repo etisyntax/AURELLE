@@ -40,7 +40,7 @@ export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRo
                   <p className="text-sm text-taupe">{b.street}, {b.area.replace(`, ${b.city}`, "")}</p>
                   <div className="mt-1.5"><BranchStatus hours={hours} /></div>
                 </div>
-                <div className="eyebrow flex gap-[22px] pt-3 text-[11px] tracking-[0.22em]">
+                <div className="eyebrow flex flex-wrap gap-x-[22px] gap-y-1 pt-3 text-[11px] tracking-[0.22em]">
                   <Link href={`/reservations?branch=${b.slug}`} className="lnk inline-flex min-h-11 items-center">Book</Link>
                   <a href={whatsappLink(b)} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">WhatsApp</a>
                   <a href={directions} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">Directions</a>

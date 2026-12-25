@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { signIn, register, type AuthState } from "@/app/actions/auth";
+import { signIn, register, requestPasswordReset, setNewPassword, type AuthState } from "@/app/actions/auth";
 
 const tag = "text-[10px] tracking-[0.3em] text-gold";
 const fieldBox =
@@ -14,7 +14,7 @@ function PasswordField({ id, autoComplete, invalid }: { id: string; autoComplete
     <label className="block" htmlFor={id}>
       <span className="flex items-baseline justify-between">
         <span className={tag}>PASSWORD</span>
-        <button type="button" onClick={() => setShow((s) => !s)} className="press text-[11px] text-ivory/60 underline-offset-4 hover:underline"
+        <button type="button" onClick={() => setShow((s) => !s)} className="press hit text-[11px] text-ivory/60 underline-offset-4 hover:underline"
           aria-controls={id} aria-pressed={show}>
           {show ? "Hide" : "Show"}
         </button>
@@ -42,14 +42,17 @@ export function SignInForm({ next, linkError }: { next: string | null; linkError
         <input id="a-email" name="email" defaultValue={state?.values?.email} type="email" inputMode="email" autoComplete="email" required spellCheck={false}
           aria-invalid={state?.field === "email"} className={fieldBox} placeholder="you@example.com" />
       </label>
-      <PasswordField id="a-password" autoComplete="current-password" invalid={state?.field === "password"} />
+      <div>
+        <PasswordField id="a-password" autoComplete="current-password" invalid={state?.field === "password"} />
+        <Link href="/forgot-password" className="lnk hit mt-3 inline-block text-xs text-ivory/60">Forgot your password?</Link>
+      </div>
       <ErrorLine state={state} />
       <button type="submit" disabled={pending} className="btn-gold w-full disabled:opacity-60">
         {pending ? "Signing in…" : "Sign in"}
       </button>
       <p className="text-center text-sm text-ivory/65">
         New here?{" "}
-        <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="lnk text-ivory">Create an account</Link>
+        <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="lnk hit text-ivory">Create an account</Link>
       </p>
     </form>
   );
@@ -95,8 +98,52 @@ export function RegisterForm({ next }: { next: string | null }) {
       </button>
       <p className="text-center text-sm text-ivory/65">
         Already have one?{" "}
-        <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className="lnk text-ivory">Sign in</Link>
+        <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className="lnk hit text-ivory">Sign in</Link>
       </p>
+    </form>
+  );
+}
+
+export function ForgotForm() {
+  const [state, action, pending] = useActionState<AuthState, FormData>(requestPasswordReset, null);
+  if (state?.sent) {
+    return (
+      <div className="text-center" role="status">
+        <p className={tag}>CHECK YOUR EMAIL</p>
+        <p className="mt-4 text-lg">If <span className="text-gold">{state.sent}</span> has an account, a reset link is on its way.</p>
+        <p className="mt-3 text-sm text-ivory/65">The link works once and expires after an hour. Check spam if it doesn&rsquo;t arrive.</p>
+        <Link href="/sign-in" className="btn-line mt-8 inline-flex">Back to sign in</Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="grid gap-7" noValidate>
+      <label className="block" htmlFor="a-email">
+        <span className={tag}>EMAIL</span>
+        <input id="a-email" name="email" type="email" inputMode="email" autoComplete="email" required spellCheck={false}
+          defaultValue={state?.values?.email} aria-invalid={state?.field === "email"} className={fieldBox} placeholder="you@example.com" />
+      </label>
+      <ErrorLine state={state} />
+      <button type="submit" disabled={pending} className="btn-gold w-full disabled:opacity-60">{pending ? "Sending…" : "Send reset link"}</button>
+      <p className="text-center text-sm text-ivory/65"><Link href="/sign-in" className="lnk hit text-ivory">Back to sign in</Link></p>
+    </form>
+  );
+}
+
+export function NewPasswordForm() {
+  const [state, action, pending] = useActionState<AuthState, FormData>(setNewPassword, null);
+  return (
+    <form action={action} className="grid gap-7" noValidate>
+      <div>
+        <PasswordField id="a-password" autoComplete="new-password" invalid={state?.field === "password"} />
+        <p className="mt-2 text-xs text-ivory/50">At least 8 characters.</p>
+      </div>
+      <label className="block" htmlFor="a-confirm">
+        <span className={tag}>TYPE IT AGAIN</span>
+        <input id="a-confirm" name="confirm" type="password" autoComplete="new-password" required aria-invalid={state?.field === "confirm"} className={fieldBox} />
+      </label>
+      <ErrorLine state={state} />
+      <button type="submit" disabled={pending} className="btn-gold w-full disabled:opacity-60">{pending ? "Saving…" : "Save new password"}</button>
     </form>
   );
 }
