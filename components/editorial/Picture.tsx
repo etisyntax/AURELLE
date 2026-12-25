@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "@/components/ui/Photo";
 import { clsx } from "clsx";
 
 // A photograph, or until one is uploaded, a quiet labelled placeholder in the
@@ -13,7 +13,7 @@ export function Picture({ src, alt, label, className, tone = "dark", sizes = "10
   return (
     <div className={clsx("relative overflow-hidden", bg, className)}>
       {src ? (
-        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+        <Photo src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
       ) : (
         <div role="img" aria-label={alt} className={clsx("absolute inset-0 flex p-5 text-[10px] uppercase tracking-[0.24em]", pos, labelClassName)}>
           {label}

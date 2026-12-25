@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Picture } from "@/components/editorial/Picture";
 import { BookingBar } from "@/components/home/BookingBar";
 import { StatusStrip } from "@/components/home/OpenStatus";
+import { HERO_PHOTO } from "@/lib/photos";
 import type { Branch } from "@/lib/data/public";
 import type { HoursRow } from "@/lib/hours";
 
@@ -21,7 +22,7 @@ export function Hero({ branches, hours }: { branches: Branch[]; hours: HoursRow[
 
       <section className="relative flex min-h-[680px] flex-col overflow-hidden md:min-h-[900px]">
         <Picture
-          src={null} alt="The AURÉLLE dining room at night" label="Hero photograph: the dining room at night"
+          src={HERO_PHOTO} alt="The AURÉLLE dining room at night" label="Hero photograph: the dining room at night"
           labelPosition="top-right" labelClassName="pt-[120px] pr-7 md:pt-[150px] md:pr-[72px]" priority className="!absolute inset-0"
         />
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,0.7)_0%,rgba(16,16,16,0)_26%,rgba(16,16,16,0)_52%,rgba(16,16,16,0.92)_100%)]" />

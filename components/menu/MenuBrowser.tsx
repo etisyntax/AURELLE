@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Photo } from "@/components/ui/Photo";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clsx } from "clsx";
@@ -93,7 +93,7 @@ export function MenuBrowser({ categories, items }: { categories: MenuCategory[];
                 return (
                   <div key={i.id} className={clsx("grid grid-cols-[60px_1fr_auto] items-start gap-3.5 border-b border-ivory/10 py-6 transition-colors hover:bg-ivory/[0.03] md:grid-cols-[84px_1fr_auto] md:gap-[18px]", !i.is_available && "opacity-55")}>
                     <button type="button" onClick={() => setSelId(i.id)} aria-label={`View ${i.name}`} className="relative flex h-[60px] w-[60px] items-center justify-center overflow-hidden bg-[#1d1713] md:h-[84px] md:w-[84px]">
-                      {i.image_path ? <Image src={i.image_path} alt="" fill sizes="84px" className="object-cover" /> : <PlateIcon />}
+                      {i.image_path ? <Photo src={i.image_path} alt="" fill sizes="84px" className="object-cover" /> : <PlateIcon />}
                     </button>
                     <button type="button" onClick={() => setSelId(i.id)} className="min-w-0 text-left">
                       <span className="flex flex-wrap items-center gap-2.5">
@@ -136,7 +136,7 @@ export function MenuBrowser({ categories, items }: { categories: MenuCategory[];
             className="sheet-up absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto bg-[#17120f] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[480px]">
             <div className="relative flex aspect-[4/3] items-center justify-center bg-[#211a15]">
               {sel.image_path
-                ? <Image src={sel.image_path} alt={sel.image_alt ?? sel.name} fill sizes="480px" className="object-cover" />
+                ? <Photo src={sel.image_path} alt={sel.image_alt ?? sel.name} fill sizes="480px" className="object-cover" />
                 : <PlateIcon size={120} />}
               <button type="button" onClick={() => setSelId(null)} aria-label="Close dish" autoFocus
                 className="absolute right-4 top-4 h-11 w-11 border border-ivory/30 bg-midnight/60 text-lg">×</button>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Picture } from "@/components/editorial/Picture";
+import { EXPERIENCE_PHOTOS } from "@/lib/photos";
 
 const EXPERIENCES = [
   { slug: "everyday-fine-dining", title: "Fine Dining", facts: "Lunch and dinner · 1 to 7 guests", line: "Lunch and dinner, unhurried.", cta: "Book a table", href: "/reservations" },
@@ -40,7 +41,7 @@ export function Experiences() {
           </ul>
         </div>
         <div className="sticky top-10 hidden md:col-span-5 md:col-start-8 md:block">
-          <Picture alt={`${current.title} at AURÉLLE`} label="Experience photograph" tone="brown" className="aspect-[4/5]" sizes="35vw" />
+          <Picture src={EXPERIENCE_PHOTOS[current.slug]} alt={`${current.title} at AURÉLLE`} label="Experience photograph" tone="brown" className="aspect-[4/5]" sizes="35vw" />
           <p className="mt-[22px] font-display text-[32px] leading-[1.1]">{current.title}</p>
           <p className="mt-1.5 text-[#cfc4b5]">{current.line}</p>
           <Link href={current.href} className="btn-gold mt-[22px] min-h-[52px] px-[26px]">{current.cta}</Link>

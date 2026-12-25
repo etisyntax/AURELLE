@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Picture } from "@/components/editorial/Picture";
+import { CHEF_PHOTO, CITY_PHOTOS } from "@/lib/photos";
 import { BranchStatus } from "@/components/home/OpenStatus";
 import { whatsappLink } from "@/components/home/Hero";
 import { formatNaira } from "@/lib/money";
@@ -29,7 +30,7 @@ export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRo
             return (
               <article key={b.slug} className="w-[82%] flex-none snap-start md:w-auto">
                 <div className="zoom-wrap relative aspect-[4/5] md:aspect-[3/4]">
-                  <Picture alt={`The AURÉLLE ${b.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="(min-width: 860px) 30vw, 82vw" />
+                  <Picture src={CITY_PHOTOS[b.slug]} alt={`The AURÉLLE ${b.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="(min-width: 860px) 30vw, 82vw" />
                   <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,0)_45%,rgba(16,16,16,0.88)_100%)]" />
                   <div className="absolute inset-x-6 bottom-[22px]">
                     {MOODS[b.slug] && <p className="text-xs text-ivory/75">{MOODS[b.slug]}</p>}
@@ -110,7 +111,7 @@ export function Kitchen() {
   return (
     <section id="story" className="scroll-mt-6 py-20 md:py-[150px]">
       <div className="wrap grid items-center gap-8 md:grid-cols-12 md:gap-6">
-        <Picture alt="Executive chef Tobi Adeyemi" label="Chef portrait" className="aspect-[4/5] md:col-span-4" sizes="(min-width: 860px) 30vw, 100vw" />
+        <Picture src={CHEF_PHOTO} alt="A chef finishing a plate by hand" label="Chef portrait" className="aspect-[4/5] md:col-span-4" sizes="(min-width: 860px) 30vw, 100vw" />
         <div className="md:col-span-7 md:col-start-6">
           <p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p>
           <p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p>

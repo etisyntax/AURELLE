@@ -1,5 +1,6 @@
 import "server-only";
 import { supabasePublic } from "@/lib/supabase/public";
+import { dishPhoto } from "@/lib/photos";
 
 // Public content for the website. Every reader returns safe fallbacks if the
 // database can't be reached, so a page renders instead of crashing.
@@ -68,6 +69,8 @@ export async function getOpeningHours(): Promise<OpeningHours[]> {
   } catch (e) { logOnce("opening_hours", e); return FALLBACK_HOURS; }
 }
 
+const withPhoto = (d: MenuItem): MenuItem => ({ ...d, image_path: d.image_path ?? dishPhoto(d.slug) });
+
 export async function getMenu(): Promise<{ categories: MenuCategory[]; items: MenuItem[] }> {
   try {
     const db = supabasePublic();
@@ -77,7 +80,7 @@ export async function getMenu(): Promise<{ categories: MenuCategory[]; items: Me
     ]);
     if (cats.error) throw cats.error;
     if (items.error) throw items.error;
-    return { categories: cats.data ?? [], items: items.data ?? [] };
+    return { categories: cats.data ?? [], items: (items.data ?? []).map(withPhoto) };
   } catch (e) { logOnce("menu", e); return { categories: [], items: [] }; }
 }
 
@@ -87,7 +90,7 @@ export async function getSignatureDishes(slugs: string[]): Promise<MenuItem[]> {
       .from("menu_items").select("id, name, slug, description, price_kobo, image_path, image_alt, is_available, is_signature, dietary, sort_order, category_id")
       .in("slug", slugs);
     if (error) throw error;
-    return slugs.map((s) => data?.find((d) => d.slug === s)).filter((d): d is MenuItem => !!d);
+    return slugs.map((s) => data?.find((d) => d.slug === s)).filter((d): d is MenuItem => !!d).map(withPhoto);
   } catch (e) { logOnce("signature dishes", e); return []; }
 }
 

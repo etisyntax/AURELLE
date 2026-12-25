@@ -3,6 +3,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Picture } from "@/components/editorial/Picture";
+import { EXPERIENCE_PHOTOS } from "@/lib/photos";
 import { EnquiryForm } from "@/components/contact/EnquiryForm";
 import { getBookingSettings, getBranches } from "@/lib/data/public";
 import { formatNaira } from "@/lib/money";
@@ -39,14 +40,14 @@ export default async function ExperiencesPage() {
       body: "We seat couples in the quieter corners, keep the light low and pace the courses around conversation, not the kitchen's clock. Tell us if it's a proposal and we'll plan it with you quietly.",
       good: "Good for: date nights, anniversaries, a proposal",
       facts: ["Corner tables held for two", "Add a note when you book"],
-      cta: { label: "Book for two", href: "/reservations?guests=2&experience=romantic-dining" }, photo: "Table for two by the window",
+      cta: { label: "Book for two", href: "/reservations?guests=2&experience=romantic-dining" }, photo: "Two wine glasses by candlelight",
     },
     {
       id: "private-dining", kicker: "Private rooms", title: "Private dining",
       body: "A room with a door that closes, your own service team, and a menu planned with the chef. We'll set the table the way you want it, from place cards to a printed menu with your name on it.",
       good: "Good for: family occasions, board dinners, client entertaining",
       facts: [`Refundable deposit of ${formatNaira(settings.deposit_private_kobo)}`, "Set menus from three to seven courses"],
-      cta: { label: "Book private dining", href: "/reservations?experience=private-dining" }, photo: "Private dining room set for twelve",
+      cta: { label: "Book private dining", href: "/reservations?experience=private-dining" }, photo: "Long private table set by candlelight",
       rooms: true,
     },
     {
@@ -61,7 +62,7 @@ export default async function ExperiencesPage() {
       body: "A dessert brought out at the right moment, a card from the kitchen, the table you asked for. Personal touches, never a show. Tell us who it's for and what they love.",
       good: "Good for: birthdays, anniversaries, graduations",
       facts: [`Groups of ${settings.large_party} or more pay a refundable ${formatNaira(settings.deposit_large_kobo)} deposit`, "Cakes welcome, or ask the pastry team"],
-      cta: { label: "Plan a celebration", href: "/reservations?experience=celebrations" }, photo: "Dessert with a candle at a birthday table",
+      cta: { label: "Plan a celebration", href: "/reservations?experience=celebrations" }, photo: "Birthday cake with lit candles",
     },
   ];
 
@@ -80,7 +81,7 @@ export default async function ExperiencesPage() {
         {sections.map((s, i) => (
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-6 border-t border-ivory/12 py-16 md:py-24">
             <div className="wrap grid items-center gap-10 md:grid-cols-12 md:gap-6">
-              <Picture alt={s.photo} label={s.photo} sizes="(min-width: 860px) 45vw, 100vw"
+              <Picture src={EXPERIENCE_PHOTOS[s.id]} alt={s.photo} label={s.photo} sizes="(min-width: 860px) 45vw, 100vw"
                 className={clsx("aspect-[4/3] md:col-span-6", i % 2 === 1 && "md:order-2 md:col-start-7")} />
               <div className={clsx("md:col-span-5", i % 2 === 1 ? "md:order-1 md:col-start-1" : "md:col-start-8")}>
                 <p className={tag}>{s.kicker.toUpperCase()}</p>
