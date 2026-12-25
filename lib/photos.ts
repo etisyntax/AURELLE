@@ -8,7 +8,7 @@ export const CHEF_PHOTO = unsplash("1621494268492-d01b98eba7e4");
 export const CITY_PHOTOS: Record<string, string> = {
   lagos: unsplash("1789899099345-a447f8634f20"),
   abuja: unsplash("1741852197045-cc35920a3aa0"),
-  "port-harcourt": unsplash("1788108175471-2d8a893df2cb"),
+  "port-harcourt": unsplash("1797675595865-18cbba348a2e"),
 };
 
 export const EXPERIENCE_PHOTOS: Record<string, string> = {
