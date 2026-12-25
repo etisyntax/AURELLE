@@ -7,7 +7,7 @@ import { emailLinkUrl, supabaseEmailLinks } from "@/lib/supabase/email-links";
 import { homeFor, rolesFor, type AppRole } from "@/lib/auth/roles";
 import { safeNext } from "@/lib/auth/next-path";
 
-export type AuthState = { error?: string; field?: string; sent?: string; values?: Record<string, string> } | null;
+export type AuthState = { error?: string; field?: string; sent?: string; kind?: "exists" | "unconfirmed"; values?: Record<string, string> } | null;
 
 // Typed values go back with an error so the form can refill them (never the password).
 const keep = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "").slice(0, 200)]));
@@ -24,13 +24,26 @@ const registerSchema = z.object({
   password,
 });
 
-function friendly(message: string) {
-  const m = message.toLowerCase();
-  if (m.includes("invalid login")) return "That email and password don't match.";
-  if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox for our link.";
-  if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Wait a minute and try again.";
-  if (m.includes("weak") || m.includes("pwned")) return "Choose a stronger password.";
-  return "Something went wrong. Please try again.";
+type AuthProblem = { code?: string; message: string; status?: number } | null;
+
+// Says what actually happened and what to do next. Supabase's own code is checked
+// first, because its wording can change.
+function friendly(problem: AuthProblem) {
+  const code = problem?.code ?? "";
+  const m = (problem?.message ?? "").toLowerCase();
+  if (code === "invalid_credentials" || m.includes("invalid login")) return "That email and password don't match. Check both, or reset your password.";
+  if (code === "email_not_confirmed" || m.includes("email not confirmed")) return "You haven't confirmed your email yet. Open the link we sent you, then sign in.";
+  const wait = m.match(/after (\d+) seconds?/);
+  if (wait) return `We've just sent an email to this address. Check your inbox and spam, or try again in ${wait[1]} seconds.`;
+  if (code === "over_email_send_rate_limit" || m.includes("email rate limit")) return "We've sent too many emails in the last hour, so we can't send another yet. Please try again in about an hour.";
+  if (code === "over_request_rate_limit" || m.includes("rate limit") || m.includes("too many")) return "Too many tries in a short time. Wait a few minutes, then try again.";
+  if (code === "email_address_invalid") return "We can't send email to that address. Check the spelling, or use another email.";
+  if (code === "email_address_not_authorized") return "We can't send email to that address at the moment. Please call the restaurant and we'll help.";
+  if (code === "weak_password" || m.includes("weak") || m.includes("pwned")) return "That password is too easy to guess. Choose a longer one, or mix in numbers and symbols.";
+  if (code === "signup_disabled") return "New accounts are closed at the moment. You can still book and order without one.";
+  // Not one we know: keep the code in the server log so it can be looked up.
+  console.error("[auth] unexpected:", code || problem?.status || "no code", problem?.message);
+  return "We couldn't finish that just now. Wait a minute and try again. If it keeps happening, call the restaurant and we'll help.";
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -42,7 +55,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
 
   const supabase = await supabaseServer();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error || !data.user) return { error: friendly(error?.message ?? ""), values: keep(formData, ["email"]) };
+  if (error || !data.user) return { error: friendly(error), kind: error?.code === "email_not_confirmed" ? "unconfirmed" : undefined, values: keep(formData, ["email"]) };
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
   const role = (profile?.role ?? "customer") as AppRole;
@@ -76,7 +89,14 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
       emailRedirectTo: emailLinkUrl(next),
     },
   });
-  if (error) return { error: friendly(error.message), values: keep(formData, ["name", "phone", "email"]) };
+  // Supabase reports a used email either as an error, or as a user with no identities.
+  const exists = error
+    ? error.code === "user_already_exists" || error.code === "email_exists" || /already (been )?registered/i.test(error.message)
+    : data.user?.identities?.length === 0;
+  if (exists) {
+    return { error: "This email already has an account.", kind: "exists", field: "email", values: keep(formData, ["name", "phone", "email"]) };
+  }
+  if (error) return { error: friendly(error), values: keep(formData, ["name", "phone", "email"]) };
 
   // Email confirmation switched off in Supabase: signed straight in.
   if (data.session) {
@@ -84,8 +104,6 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
     redirect(next);
   }
 
-  // Same reply whether or not the email already has an account, so the form
-  // can't be used to find out who is registered.
   return { sent: parsed.data.email };
 }
 
@@ -104,8 +122,8 @@ export async function requestPasswordReset(_prev: AuthState, formData: FormData)
   const { error } = await supabaseEmailLinks().auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: emailLinkUrl("/reset-password"),
   });
-  // Supabase limits how often reset emails go out; tell the person to wait.
-  if (error && /rate|too many|seconds/i.test(error.message)) return { error: friendly(error.message), values: keep(formData, ["email"]) };
+  // Never say an email is on its way when it wasn't sent.
+  if (error) return { error: friendly(error), values: keep(formData, ["email"]) };
   return { sent: parsed.data.email };
 }
 
@@ -124,8 +142,8 @@ export async function setNewPassword(_prev: AuthState, formData: FormData): Prom
   if (!user) return { error: "This reset link has expired. Ask for a new one." };
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    if (/different from the old/i.test(error.message)) return { error: "Choose a password you haven't used before.", field: "password" };
-    return { error: friendly(error.message) };
+    if (error.code === "same_password" || /different from the old/i.test(error.message)) return { error: "Choose a password you haven't used before.", field: "password" };
+    return { error: friendly(error) };
   }
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   redirect(homeFor((profile?.role ?? "customer") as AppRole));

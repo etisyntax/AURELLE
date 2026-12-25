@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { CircleAlert } from "lucide-react";
 import { signIn, register, requestPasswordReset, setNewPassword, type AuthState } from "@/app/actions/auth";
 
 const tag = "text-[10px] tracking-[0.3em] text-gold";
@@ -25,9 +26,32 @@ function PasswordField({ id, autoComplete, invalid }: { id: string; autoComplete
   );
 }
 
-function ErrorLine({ state }: { state: AuthState }) {
-  if (!state?.error) return <span aria-live="polite" className="-my-3" />;
-  return <p role="alert" className="-my-2 text-sm text-gold">{state.error}</p>;
+// The warning box above each form's button. It scrolls into view so nobody has to
+// hunt for it, and offers the next step as buttons when there is a clear one.
+function ErrorLine({ state, next = null }: { state: AuthState; next?: string | null }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state?.error) box.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [state]);
+  if (!state?.error) return null;
+  const signInHref = next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in";
+  return (
+    <div ref={box} role="alert" className="border border-gold bg-gold/10 p-4">
+      <p className="flex items-start gap-3 text-base leading-snug text-ivory">
+        <CircleAlert size={20} strokeWidth={1.75} className="mt-px shrink-0 text-gold" aria-hidden />
+        <span>{state.error}</span>
+      </p>
+      {state.kind === "exists" && (
+        <>
+          <p className="mt-2 pl-8 text-sm text-ivory/75">Sign in instead. If you don&rsquo;t remember the password, you can choose a new one.</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link href={signInHref} className="btn-gold px-3">Sign in</Link>
+            <Link href="/forgot-password" className="btn-line px-3">Reset password</Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 // Plain words for the reasons a sign-in link can fail.
@@ -99,7 +123,7 @@ export function RegisterForm({ next }: { next: string | null }) {
         <PasswordField id="a-password" autoComplete="new-password" invalid={state?.field === "password"} />
         <p className="mt-2 text-xs text-ivory/50">At least 8 characters.</p>
       </div>
-      <ErrorLine state={state} />
+      <ErrorLine state={state} next={next} />
       <button type="submit" disabled={pending} className="btn-gold w-full disabled:opacity-60">
         {pending ? "Creating account…" : "Create account"}
       </button>
