@@ -29,7 +29,7 @@ export function MobileMenu() {
     <>
       <button
         type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}
-        className="inline-flex h-12 w-12 items-center justify-center border border-ivory/35 text-ivory md:hidden"
+        className="inline-flex h-12 w-12 items-center justify-center border border-ivory/35 text-ivory lg:hidden"
       >
         <svg width="18" height="9" viewBox="0 0 18 9" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden><path d="M0 1h18M0 8h18" /></svg>
       </button>

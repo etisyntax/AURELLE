@@ -19,17 +19,17 @@ export function SiteHeader({ variant = "solid", active }: { variant?: "hero" | "
         variant === "hero" ? "pt-[34px] md:pt-12" : "border-b border-ivory/10 py-6 md:py-8",
       )}
     >
-      <nav aria-label="Main" className="eyebrow hidden gap-8 md:flex">
+      <nav aria-label="Main" className="eyebrow hidden gap-7 whitespace-nowrap lg:flex xl:gap-8">
         {NAV.map((n) => (
-          <Link key={n.label} href={n.href} className={clsx("lnk", active === n.label && "text-gold")} aria-current={active === n.label ? "page" : undefined}>
+          <Link key={n.label} href={n.href} className={clsx("lnk", n.label === "Private Dining" && "hidden xl:inline", active === n.label && "text-gold")} aria-current={active === n.label ? "page" : undefined}>
             {n.label}
           </Link>
         ))}
       </nav>
-      <span className="md:hidden" aria-hidden />
+      <span className="lg:hidden" aria-hidden />
       <Logo />
       <div className="flex items-center justify-end gap-6">
-        <Link href="/order" className="lnk eyebrow hidden pb-1 md:inline">Order Online</Link>
+        <Link href="/order" className="lnk eyebrow hidden whitespace-nowrap pb-1 lg:inline">Order Online</Link>
         <Link href="/reservations" className="btn-gold hidden min-h-12 px-[22px] md:inline-flex">Reserve</Link>
         <MobileMenu />
       </div>
