@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
   // told apart: expired, already used, opened in another browser, and so on.
   let reason = url.searchParams.get("error_code") ?? url.searchParams.get("error") ?? "";
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    // The library tags each email link with the id of the flow that sent it, so
+    // the matching one-time key can be found when several are pending.
+    const flowId = url.searchParams.get("sb_flow_id");
+    const { error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
     ok = !error;
     if (error) reason = error.code ?? error.name ?? "exchange_failed";
   } else if (tokenHash && type) {
