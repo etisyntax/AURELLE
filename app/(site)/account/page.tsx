@@ -14,8 +14,8 @@ export default async function Page() {
   const profile = await requireRole(["customer", "staff", "admin"], "/account");
   const db = await supabaseServer();
   const [bookings, orders, { data: extra }] = await Promise.all([
-    getMyBookings(),
-    getMyOrders(),
+    getMyBookings(profile.id),
+    getMyOrders(profile.id),
     db.from("profiles").select("phone").eq("id", profile.id).maybeSingle(),
   ]);
 
