@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrefill } from "@/lib/usePrefill";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clsx } from "clsx";
@@ -126,6 +127,7 @@ export function OrderFlow({ branches, zones, hours, categories, items: menuItems
 
   // ---- checkout ----
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", addressNotes: "", notes: "" });
+  usePrefill(setForm);  // signed-in guests don't retype their details
   const [err, setErr] = useState<{ field?: string; message: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<{ orderNo: string; totalKobo: number; token: string | null; fulfilment: string; eta?: number; city: string } | null>(null);

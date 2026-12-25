@@ -1,5 +1,6 @@
 "use client";
 
+import { usePrefill } from "@/lib/usePrefill";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -93,6 +94,7 @@ export function ReservationFlow({ branches, hours, settings, experiences, initia
 
   // ---- details form ----
   const [form, setForm] = useState({ name: "", phone: "", email: "", occasion: "none", requests: "" });
+  usePrefill(setForm);  // signed-in guests don't retype their details
   const [fieldError, setFieldError] = useState<{ field?: string; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ ref: string; token: string | null } | null>(null);

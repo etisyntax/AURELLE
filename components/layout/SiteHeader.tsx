@@ -29,6 +29,7 @@ export function SiteHeader({ variant = "solid", active }: { variant?: "hero" | "
       <span className="lg:hidden" aria-hidden />
       <Logo />
       <div className="flex items-center justify-end gap-6">
+        <Link href="/account" className="lnk eyebrow hidden whitespace-nowrap pb-1 xl:inline">Account</Link>
         <Link href="/order" className="lnk eyebrow hidden whitespace-nowrap pb-1 lg:inline">Order Online</Link>
         <Link href="/reservations" className="btn-gold hidden min-h-12 px-[22px] md:inline-flex">Reserve</Link>
         <MobileMenu />

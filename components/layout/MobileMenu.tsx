@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/#experiences", label: "Experiences" },
   { href: "/order", label: "Order Online" },
   { href: "/#cities", label: "Visit" },
+  { href: "/account", label: "Your Account" },
 ];
 
 // Full-screen menu for phones. Locks page scroll while open; Escape closes it.

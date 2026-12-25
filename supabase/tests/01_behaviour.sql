@@ -436,4 +436,43 @@ select t.ok((select jsonb_array_length(public.admin_report(public.restaurant_now
 reset role;
 select t.ok((select role = 'customer' and branch_id is null from public.profiles where email = 'tunde@example.com'), 'removed member is back to customer');
 
+
+-- ===================================================================
+\echo '--- Guest accounts'
+-- ===================================================================
+-- A guest books and orders without an account, then registers with that email.
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select count(*) from public.create_reservation((select v::date from t.ctx where k='date'), '15:00', 2,
+  'Funmi Ade', 'Funmi@Example.com', '08033334444', 'none', null, null, gen_random_uuid(), 'lagos');
+select count(*) from public.create_order(format('[{"menu_item_id":"%s","qty":1}]', (select v from t.ctx where k='jollof'))::jsonb,
+  'pickup', null, 'Funmi Ade', 'funmi@example.com', '08033334444', null, null, 'cash', null, gen_random_uuid(), 'lagos');
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000b1', 'funmi@example.com');
+select t.ok((select count(*) = 0 from public.reservations where user_id = '00000000-0000-0000-0000-0000000000b1'), 'history not linked before the email is confirmed');
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000b1';
+select t.ok((select count(*) = 1 from public.reservations where user_id = '00000000-0000-0000-0000-0000000000b1'), 'earlier booking linked once the email is confirmed');
+select t.ok((select count(*) = 1 from public.orders where user_id = '00000000-0000-0000-0000-0000000000b1'), 'earlier order linked once the email is confirmed');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', false);
+select t.ok((select count(*) = 1 from public.reservations), 'guest sees only their own bookings');
+select public.cancel_my_order((select id from public.orders where email = 'funmi@example.com'));
+select t.ok((select status = 'cancelled' from public.orders where email = 'funmi@example.com'), 'guest cancels an order the kitchen has not accepted');
+select public.cancel_my_reservation((select id from public.reservations where email = 'funmi@example.com'));
+select t.ok((select status = 'cancelled' from public.reservations where email = 'funmi@example.com'), 'guest cancels their own booking');
+select t.expect_error($$select public.cancel_my_reservation((select id from public.reservations where name = 'Abuja Pair'))$$, 'booking_not_found', 'guest cannot cancel someone else''s booking');
+reset role;
+
+-- Too close to the table: a booking 1 hour from now can't be cancelled online.
+update public.restaurant_settings set reservation_lead_minutes = 0;
+insert into public.reservations (user_id, branch_id, name, email, phone, reservation_date, slot_time, guests, status, idempotency_key, track_token_hash)
+select '00000000-0000-0000-0000-0000000000b1', (select id from public.branches where slug = 'lagos'), 'Funmi Ade', 'funmi@example.com', '08033334444',
+  (public.restaurant_now() + interval '1 hour')::date, (public.restaurant_now() + interval '1 hour')::time, 2, 'confirmed', gen_random_uuid(), 'x';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', false);
+select t.expect_error($$select public.cancel_my_reservation((select id from public.reservations where status = 'confirmed' and email = 'funmi@example.com'))$$,
+  'too_late_to_cancel', 'cannot cancel online within 2 hours of the table');
+reset role;
+
 \echo '--- ALL CHECKS PASSED'
