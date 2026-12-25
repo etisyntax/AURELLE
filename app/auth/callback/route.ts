@@ -14,11 +14,21 @@ export async function GET(request: NextRequest) {
 
   const supabase = await supabaseServer();
   let ok = false;
+  // A short reason code travels with a failed link, so "it didn't work" can be
+  // told apart: expired, already used, opened in another browser, and so on.
+  let reason = url.searchParams.get("error_code") ?? url.searchParams.get("error") ?? "";
   if (code) {
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    ok = !error;
+    if (error) reason = error.code ?? error.name ?? "exchange_failed";
   } else if (tokenHash && type) {
-    ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
+    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    ok = !error;
+    if (error) reason = error.code ?? error.name ?? "verify_failed";
+  } else if (!reason) {
+    reason = "no_code";
   }
+  if (!ok) console.warn("[auth/callback] link failed:", reason);
 
   const dest = url.clone();
   dest.search = "";
@@ -27,6 +37,7 @@ export async function GET(request: NextRequest) {
   } else {
     dest.pathname = "/sign-in";
     dest.searchParams.set("error", "link");
+    if (reason) dest.searchParams.set("reason", reason.replace(/[^a-z0-9_]/gi, "").slice(0, 40));
   }
   return NextResponse.redirect(dest);
 }

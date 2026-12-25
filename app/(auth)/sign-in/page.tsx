@@ -7,7 +7,7 @@ import { SignInForm } from "@/components/auth/AuthForms";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; reason?: string }> }) {
   const sp = await searchParams;
   const profile = await getProfile();
   if (profile) redirect(homeFor(profile.role));
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       <p className="mb-10 mt-3 text-center text-sm text-ivory/65">
         {staffArea ? "For AURÉLLE staff. Use the email your invite was sent to." : "See your bookings and orders in one place."}
       </p>
-      <SignInForm next={next} linkError={sp.error === "link"} />
+      <SignInForm next={next} linkError={sp.error === "link"} reason={sp.reason?.replace(/[^a-z0-9_]/gi, "").slice(0, 40)} />
     </>
   );
 }

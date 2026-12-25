@@ -30,9 +30,16 @@ function ErrorLine({ state }: { state: AuthState }) {
   return <p role="alert" className="-my-2 text-sm text-gold">{state.error}</p>;
 }
 
-export function SignInForm({ next, linkError }: { next: string | null; linkError: boolean }) {
+// Plain words for the reasons a sign-in link can fail.
+function linkMessage(reason?: string) {
+  if (reason === "otp_expired") return "That link has expired or was already used. Ask for a new one.";
+  if (reason && /verifier|pkce|flow_state/i.test(reason)) return "That link was opened in a different browser from the one that asked for it. Open it in the same browser, or ask for a new one here.";
+  return "That link didn't work. Ask for a new one, or sign in.";
+}
+
+export function SignInForm({ next, linkError, reason }: { next: string | null; linkError: boolean; reason?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn,
-    linkError ? { error: "That link has expired or was already used. Sign in, or register again." } : null);
+    linkError ? { error: `${linkMessage(reason)}${reason ? ` (${reason})` : ""}` } : null);
 
   return (
     <form action={action} className="grid gap-7" noValidate>
