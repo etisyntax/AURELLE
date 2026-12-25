@@ -118,17 +118,19 @@ export async function saveBookingNote(id: string, note: string): Promise<StaffRe
   return { ok: true };
 }
 
-export async function setDishAvailable(id: string, available: boolean): Promise<StaffResult> {
+const slug = z.string().regex(/^[a-z-]{2,40}$/);
+
+/** Marks a dish sold out (or back on) at one kitchen for the rest of today. */
+export async function setDishSoldOut(id: string, branch: string, soldOut: boolean): Promise<StaffResult> {
   const profile = await staffOnly();
   if (!profile) return { ok: false, error: "Please sign in again." };
-  if (!uuid.safeParse(id).success || typeof available !== "boolean") return { ok: false, error: "Unknown dish." };
+  if (!uuid.safeParse(id).success || !slug.safeParse(branch).success || typeof soldOut !== "boolean") return { ok: false, error: "Unknown dish." };
   const db = await supabaseServer();
-  const { error } = await db.rpc("set_item_availability", { p_item: id, p_available: available });
-  if (error) return failure(error.message);
-  // Guests see the change on the next page load instead of waiting for the cache.
+  const { error } = await db.rpc("set_sold_out", { p_item: id, p_branch: branch, p_sold_out: soldOut });
+  if (error) {
+    if (error.message.includes("other_kitchen")) return { ok: false, error: "You can only change your own kitchen's menu." };
+    return failure(error.message);
+  }
   revalidatePath("/staff/menu");
-  revalidatePath("/menu");
-  revalidatePath("/order");
-  revalidatePath("/");
   return { ok: true };
 }

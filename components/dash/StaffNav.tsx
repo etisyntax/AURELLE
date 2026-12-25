@@ -64,7 +64,7 @@ export function StaffBottomTabs({ liveOrders }: { liveOrders: number }) {
   );
 }
 
-export function KitchenSwitch({ branches, current }: { branches: { slug: string; city: string }[]; current: string | null }) {
+export function KitchenSwitch({ branches, current, allowAll = true }: { branches: { slug: string; city: string }[]; current: string | null; allowAll?: boolean }) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const hrefFor = (slug: string | null) => {
@@ -73,7 +73,7 @@ export function KitchenSwitch({ branches, current }: { branches: { slug: string;
     const s = next.toString();
     return s ? `${pathname}?${s}` : pathname;
   };
-  const opts = [{ slug: null as string | null, city: "All" }, ...branches];
+  const opts = [...(allowAll ? [{ slug: null as string | null, city: "All" }] : []), ...branches];
   return (
     <div role="group" aria-label="Kitchen" className="flex border border-ivory/15 text-xs">
       {opts.map((b) => (

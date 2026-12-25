@@ -374,18 +374,66 @@ update public.orders set status = 'confirmed' where customer_name = 'Abuja Picku
 update public.orders set status = 'confirmed' where id = (select v::uuid from t.ctx where k='ph_order');  -- RLS: 0 rows
 update public.reservations set status = 'confirmed' where name = 'Lagos Party';                    -- RLS: 0 rows
 select t.expect_error($$update public.profiles set branch_id = null where id = auth.uid()$$, 'permission denied', 'staff cannot move themselves to another kitchen');
-select t.ok((select public.set_item_availability((select v::uuid from t.ctx where k='fondant'), false) = false), 'staff can switch a dish off');
-update public.menu_items set price_kobo = 1 where id = (select v::uuid from t.ctx where k='fondant');  -- RLS: 0 rows
+select t.ok((select public.set_sold_out((select v::uuid from t.ctx where k='jollof'), null, true)), 'Abuja staff mark a dish sold out at their kitchen');
+select t.expect_error($$select public.set_sold_out((select v::uuid from t.ctx where k='jollof'), 'lagos', true)$$, 'other_kitchen', 'Abuja staff cannot mark dishes sold out in Lagos');
+select t.expect_error($$select public.set_item_availability((select v::uuid from t.ctx where k='jollof'), false)$$, 'admin_only', 'only the admin takes a dish off the menu');
+update public.menu_items set price_kobo = 1 where id = (select v::uuid from t.ctx where k='jollof');  -- RLS: 0 rows
 reset role;
 select t.ok((select status = 'confirmed' from public.orders where customer_name = 'Abuja Pickup'), 'Abuja staff moved an Abuja order on');
 select t.ok((select status = 'pending' from public.orders where id = (select v::uuid from t.ctx where k='ph_order')), 'Port Harcourt order untouched by Abuja staff');
 select t.ok((select status = 'pending' from public.reservations where name = 'Lagos Party'), 'Lagos booking untouched by Abuja staff');
-select t.ok((select price_kobo > 1 from public.menu_items where id = (select v::uuid from t.ctx where k='fondant')), 'staff still cannot change prices');
-select t.ok((select not is_available from public.menu_items where id = (select v::uuid from t.ctx where k='fondant')), 'dish now shows unavailable');
+select t.ok((select price_kobo > 1 from public.menu_items where id = (select v::uuid from t.ctx where k='jollof')), 'staff still cannot change prices');
+select t.ok((select public.is_sold_out((select v::uuid from t.ctx where k='jollof'), id) from public.branches where slug = 'abuja'), 'jollof sold out in Abuja');
+select t.ok((select not public.is_sold_out((select v::uuid from t.ctx where k='jollof'), id) from public.branches where slug = 'lagos'), 'jollof still on in Lagos');
+
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.expect_error(format($$select * from public.create_order('[{"menu_item_id":"%s","qty":1}]'::jsonb, 'pickup', null, 'Sold Out', 's@o.com', '08022223333', null, null, 'cash', null, gen_random_uuid(), 'abuja')$$,
+  (select v from t.ctx where k='jollof')), 'item_sold_out', 'Abuja cannot take an order for its sold-out dish');
+select t.ok((select count(*) = 1 from public.create_order(format('[{"menu_item_id":"%s","qty":1}]', (select v from t.ctx where k='jollof'))::jsonb,
+  'pickup', null, 'Lagos Jollof', 'l@f.com', '08022223333', null, null, 'cash', null, gen_random_uuid(), 'lagos')), 'Lagos can still sell it');
+select t.expect_error($$insert into public.menu_item_sold_out (menu_item_id, branch_id, sold_out_on) select id, (select id from public.branches limit 1), current_date from public.menu_items limit 1$$,
+  'permission denied|row-level security', 'guests cannot mark dishes sold out directly');
+reset role;
+-- Yesterday's sold-out mark no longer counts.
+update public.menu_item_sold_out set sold_out_on = public.restaurant_now()::date - 1;
+select t.ok((select not public.is_sold_out((select v::uuid from t.ctx where k='jollof'), id) from public.branches where slug = 'abuja'), 'sold out resets the next day');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
-select t.expect_error($$select public.set_item_availability((select v::uuid from t.ctx where k='fondant'), true)$$, 'staff_only', 'customers cannot switch dishes');
+select t.expect_error($$select public.set_sold_out((select v::uuid from t.ctx where k='jollof'), 'lagos', true)$$, 'staff_only', 'customers cannot mark dishes sold out');
+select t.expect_error($$select public.admin_invite_staff('x@y.com', 'staff', 'lagos')$$, 'admin_only', 'customers cannot invite staff');
 reset role;
+
+
+-- ===================================================================
+\echo '--- Team and report'
+-- ===================================================================
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select public.admin_invite_staff('Tunde@Example.com', 'staff', 'lagos');
+reset role;
+select t.ok((select role = 'staff' and branch_id = (select id from public.branches where slug = 'lagos') from public.profiles where email = 'tunde@example.com'),
+  'inviting an existing account makes it Lagos staff at once');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select public.admin_invite_staff('new.cook@example.com', 'staff', 'port-harcourt');
+select public.admin_invite_staff('new.cook@example.com', 'staff', 'abuja');
+reset role;
+select t.ok((select count(*) = 1 from public.staff_invites where email = 'new.cook@example.com' and revoked_at is null), 'a new invite replaces the old one');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t.expect_error($$select public.admin_invite_staff('x@y.com', 'admin', null)$$, 'admin_only', 'staff cannot invite anyone');
+select t.expect_error($$select public.admin_report(current_date - 7, current_date, null)$$, 'admin_only', 'staff cannot see takings');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.expect_error($$select public.admin_update_member(auth.uid(), 'customer', null)$$, 'cannot_change_own_role', 'admin cannot remove their own access');
+select public.admin_update_member((select id from public.profiles where email = 'tunde@example.com'), 'customer', null);
+select t.ok((select (public.admin_report(public.restaurant_now()::date - 1, public.restaurant_now()::date, null) ->> 'orders_taken') is not null), 'admin report runs');
+select t.ok((select jsonb_array_length(public.admin_report(public.restaurant_now()::date - 6, public.restaurant_now()::date, null) -> 'by_day') = 7), 'report has one row per day');
+select t.ok((select jsonb_array_length(public.admin_report(public.restaurant_now()::date, public.restaurant_now()::date, 'abuja') -> 'by_branch') = 1), 'report filters to one kitchen');
+reset role;
+select t.ok((select role = 'customer' and branch_id is null from public.profiles where email = 'tunde@example.com'), 'removed member is back to customer');
 
 \echo '--- ALL CHECKS PASSED'

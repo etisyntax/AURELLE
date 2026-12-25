@@ -99,13 +99,28 @@ export async function getOrders(branchId: string | null): Promise<StaffOrder[]> 
   return (data ?? []) as unknown as StaffOrder[];
 }
 
-export type StaffDish = { id: string; name: string; price_kobo: number; is_available: boolean; category_id: string };
+export type StaffDish = {
+  id: string; name: string; price_kobo: number; category_id: string;
+  /** Taken off the menu by the admin, everywhere. */
+  on_menu: boolean;
+  /** Sold out today at the kitchen being shown. */
+  sold_out: boolean;
+};
 
-export async function getStaffMenu() {
+export async function getStaffMenu(branchId: string) {
   const db = await supabaseServer();
-  const [cats, items] = await Promise.all([
+  const [cats, items, out] = await Promise.all([
     db.from("menu_categories").select("id, name").order("sort_order"),
     db.from("menu_items").select("id, name, price_kobo, is_available, category_id").order("sort_order"),
+    db.from("menu_item_sold_out").select("menu_item_id").eq("branch_id", branchId).eq("sold_out_on", lagosToday()),
   ]);
-  return { categories: (cats.data ?? []) as { id: string; name: string }[], items: (items.data ?? []) as StaffDish[] };
+  if (items.error) throw new Error(`Menu failed to load: ${items.error.message}`);
+  const soldOut = new Set((out.data ?? []).map((r) => r.menu_item_id as string));
+  return {
+    categories: (cats.data ?? []) as { id: string; name: string }[],
+    items: (items.data ?? []).map((i) => ({
+      id: i.id, name: i.name, price_kobo: i.price_kobo, category_id: i.category_id,
+      on_menu: i.is_available, sold_out: soldOut.has(i.id),
+    })) as StaffDish[],
+  };
 }

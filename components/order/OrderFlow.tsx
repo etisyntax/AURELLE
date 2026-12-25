@@ -8,6 +8,7 @@ import { placeOrder } from "@/app/actions/orders";
 import { formatNaira } from "@/lib/money";
 import { lagosNow, type HoursRow } from "@/lib/hours";
 import type { Branch, DeliveryZone, MenuCategory, MenuItem } from "@/lib/data/public";
+import { useSoldOut } from "./useSoldOut";
 
 type Props = {
   branches: Branch[]; zones: DeliveryZone[]; hours: HoursRow[];
@@ -33,7 +34,7 @@ function kitchenState(hours: HoursRow[], cutoff: number) {
   return { open: true, line: `Kitchen open for orders until ${fmt(last)}.` };
 }
 
-export function OrderFlow({ branches, zones, hours, categories, items, orderCutoff, initialBranch }: Props) {
+export function OrderFlow({ branches, zones, hours, categories, items: menuItems, orderCutoff, initialBranch }: Props) {
   const cart = useCart();
   const [fulfilment, setFulfilment] = useState<"delivery" | "pickup">("delivery");
   const [branch, setBranch] = useState(branches.some((b) => b.slug === initialBranch) ? initialBranch! : branches[0]?.slug ?? "");
@@ -41,6 +42,13 @@ export function OrderFlow({ branches, zones, hours, categories, items, orderCuto
   const [kitchen, setKitchen] = useState<{ open: boolean; line: string } | null>(null);
   const [step, setStep] = useState<"menu" | "checkout">("menu");
   const [cat, setCat] = useState(categories[0]?.slug ?? "");
+
+  // A dish this kitchen has sold out today shows as unavailable, like one taken off the menu.
+  const soldOut = useSoldOut(branch);
+  const items = useMemo(
+    () => (soldOut.size ? menuItems.map((i) => (soldOut.has(i.id) ? { ...i, is_available: false } : i)) : menuItems),
+    [menuItems, soldOut],
+  );
 
   // Remember the last choice of branch and delivery or pickup on this device.
   useEffect(() => {
@@ -191,7 +199,7 @@ export function OrderFlow({ branches, zones, hours, categories, items, orderCuto
               <li key={l.id} className={clsx("flex items-center gap-3 py-3", !l.item.is_available && "opacity-50")}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px]">{l.item.name}</p>
-                  <p className="text-xs text-taupe tabular-nums">{l.item.is_available ? formatNaira(l.item.price_kobo * l.qty) : "Unavailable today"}</p>
+                  <p className="text-xs text-taupe tabular-nums">{l.item.is_available ? formatNaira(l.item.price_kobo * l.qty) : "Sold out today"}</p>
                 </div>
                 {step === "menu" ? (
                   <Stepper qty={l.qty} name={l.item.name} onChange={(q) => cart.setQty(l.id, q)} />

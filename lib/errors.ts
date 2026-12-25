@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   too_soon: "That time is a little too soon for us to prepare. Please choose a later slot.",
   party_size_not_allowed: "For larger parties, please contact us and we'll arrange it personally.",
   experience_not_found: "That experience is no longer available.",
+  item_sold_out: "One of your dishes has just sold out at this kitchen. Please review your basket.",
   item_unavailable: "One of your dishes has just become unavailable. Please review your cart.",
   invalid_quantity: "Please check the quantities in your cart.",
   invalid_items: "Your cart looks empty. Please add a dish first.",
