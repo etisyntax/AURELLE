@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { clsx } from "clsx";
 import { Bell, BellOff, Phone, ChevronDown } from "lucide-react";
 import { formatNaira } from "@/lib/money";
@@ -68,7 +67,30 @@ function chime() {
 
 const SOUND_KEY = "aurelle.staff.sound.v1";
 
-export function OrdersBoard({ orders, showBranch }: { orders: StaffOrder[]; showBranch: boolean }) {
+const NEXT_STATUS: Partial<Record<StaffOrder["status"], StaffOrder["status"]>> = {
+  pending: "confirmed", confirmed: "preparing", preparing: "ready", ready: "delivered",
+};
+
+type Ctl = {
+  move: (id: string, status: StaffOrder["status"]) => void;
+  saving: Set<string>;
+  setSaving: (id: string, on: boolean) => void;
+  notify: (msg: string | null) => void;
+};
+
+export function OrdersBoard({ orders: fromServer, showBranch }: { orders: StaffOrder[]; showBranch: boolean }) {
+  // Tickets move the instant they're tapped; the server confirms in the background
+  // and the board snaps back with a message if it didn't save.
+  const [orders, move] = useOptimistic(fromServer, (cur: StaffOrder[], m: { id: string; status: StaffOrder["status"] }) =>
+    cur.map((o) => (o.id === m.id ? { ...o, status: m.status, updated_at: new Date().toISOString() } : o)));
+  const [saving, setSavingSet] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  const ctl: Ctl = {
+    move: (id, status) => move({ id, status }),
+    saving,
+    setSaving: (id, on) => setSavingSet((cur) => { const n = new Set(cur); if (on) n.add(id); else n.delete(id); return n; }),
+    notify: setNotice,
+  };
   const minutes = useMinutesSince();
   const [tab, setTab] = useState<Col>("new");
   const [sound, setSound] = useState(false);
@@ -114,6 +136,13 @@ export function OrdersBoard({ orders, showBranch }: { orders: StaffOrder[]; show
         </button>
       </div>
 
+      {notice && (
+        <p role="alert" className="mb-5 flex items-start justify-between gap-4 border border-gold/50 px-4 py-3 text-sm text-gold">
+          {notice}
+          <button type="button" onClick={() => setNotice(null)} className="press shrink-0 text-xs text-ivory/60">Dismiss</button>
+        </p>
+      )}
+
       <div className="grid gap-6 md:grid-cols-3 md:gap-5">
         {COLS.map((c) => {
           const list = byCol(c);
@@ -129,7 +158,7 @@ export function OrdersBoard({ orders, showBranch }: { orders: StaffOrder[]; show
                 </p>
               )}
               <ul className="grid gap-3">
-                {list.map((o) => <Ticket key={o.id} o={o} mins={minutes(o.created_at)} showBranch={showBranch} />)}
+                {list.map((o) => <Ticket key={o.id} o={o} mins={minutes(o.created_at)} showBranch={showBranch} ctl={ctl} />)}
               </ul>
             </section>
           );
@@ -158,22 +187,27 @@ export function OrdersBoard({ orders, showBranch }: { orders: StaffOrder[]; show
   );
 }
 
-function Ticket({ o, mins, showBranch }: { o: StaffOrder; mins: number | null; showBranch: boolean }) {
-  const router = useRouter();
-  const [busy, start] = useTransition();
+function Ticket({ o, mins, showBranch, ctl }: { o: StaffOrder; mins: number | null; showBranch: boolean; ctl: Ctl }) {
+  const [, start] = useTransition();
+  const busy = ctl.saving.has(o.id);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const late = mins !== null && mins >= (LATE_AFTER[o.status] ?? 999);
   const label = nextLabel(o);
 
-  const run = (fn: () => Promise<StaffResult>) => {
+  // The action's revalidatePath sends the fresh board back with its reply, so no
+  // second round trip is needed.
+  const run = (to: StaffOrder["status"], fn: () => Promise<StaffResult>) => {
     if (busy) return;               // a double tap can't move an order two steps
     setMsg(null);
+    ctl.notify(null);
+    ctl.setSaving(o.id, true);
     start(async () => {
+      ctl.move(o.id, to);
       const res = await fn();
-      if (!res.ok) setMsg(res.error);
-      router.refresh();
+      ctl.setSaving(o.id, false);
+      if (!res.ok) ctl.notify(`${o.order_no}: ${res.error}`);
     });
   };
 
@@ -217,15 +251,15 @@ function Ticket({ o, mins, showBranch }: { o: StaffOrder; mins: number | null; s
             <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus
               className="mt-1 w-full border-b border-ivory/25 bg-transparent py-2 text-sm focus:border-gold focus:outline-none" placeholder="Out of jollof rice" />
           </label>
-          <button type="button" disabled={busy} onClick={() => run(() => cancelOrder(o.id, reason))} className="btn-line min-h-11 px-4 text-gold disabled:opacity-60">Cancel order</button>
+          <button type="button" disabled={busy} onClick={() => reason.trim().length < 3 ? setMsg("Say why, in a few words.") : run("cancelled", () => cancelOrder(o.id, reason))} className="btn-line min-h-11 px-4 text-gold disabled:opacity-60">Cancel order</button>
           <button type="button" onClick={() => setCancelling(false)} className="press min-h-11 px-2 text-sm text-ivory/60">Keep</button>
         </div>
       ) : (
         <div className="mt-3 flex items-center gap-2 border-t border-ivory/10 p-3">
           {label && (
-            <button type="button" disabled={busy} onClick={() => run(() => advanceOrder(o.id, o.status as "pending"))}
+            <button type="button" disabled={busy} onClick={() => run(NEXT_STATUS[o.status]!, () => advanceOrder(o.id, o.status as "pending"))}
               className={clsx("min-h-12 flex-1 px-4 disabled:opacity-60", o.status === "pending" ? "btn-gold" : "btn-line")}>
-              {busy ? "Saving…" : label}
+              {label}
             </button>
           )}
           <a href={`tel:${o.phone.replace(/\s/g, "")}`} aria-label={`Call ${o.customer_name}`}

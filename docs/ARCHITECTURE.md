@@ -37,6 +37,8 @@ If a browser component imports a `server-only` file, the build fails. A secret c
 
 Secrets are read only when the feature that needs them runs, so the site deploys before Paystack and Resend are configured. Real values live only in Vercel (and `.env.local`, which git ignores). `.env.example` is the committed template.
 
+Server code runs in Vercel's Dublin region (`dub1`, set in `vercel.json`), next to the Supabase project in eu-west-1 (Ireland), so each database call stays short. Middleware runs only on /account, /staff and /admin; public pages are cached and never wait on Supabase.
+
 ## 4. Database
 
 ### Migration order

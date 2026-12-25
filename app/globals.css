@@ -159,3 +159,10 @@
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
 }
+
+/* Top-of-page loading line (NavProgress). Runs fast to 70%, then creeps, so it
+   never looks finished before the page is. */
+@keyframes nav-progress { 0% { transform: scaleX(0); } 20% { transform: scaleX(0.5); } 100% { transform: scaleX(0.9); } }
+.nav-progress-run { transform-origin: left; animation: nav-progress 8s var(--ease-out-strong) forwards; }
+.nav-progress-done { transform-origin: left; transform: scaleX(1); opacity: 0; transition: opacity 250ms ease 50ms; }
+@media (prefers-reduced-motion: reduce) { .nav-progress-run { animation: none; transform: scaleX(0.6); } }

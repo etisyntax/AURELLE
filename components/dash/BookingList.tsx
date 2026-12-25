@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { clsx } from "clsx";
 import { Phone, ChevronDown } from "lucide-react";
 import { formatSlot } from "@/lib/time";
@@ -35,7 +34,7 @@ export function BookingList({ bookings, showBranch }: { bookings: StaffBooking[]
 
   return (
     <div>
-      {active.length === 0 && <p className="border-t border-ivory/10 py-10 text-center text-ivory/55">Nothing left to seat today.</p>}
+      {active.length === 0 && <p className="border-t border-ivory/10 py-10 text-center text-ivory/55">Nothing left to seat for this day.</p>}
       {[...slots.entries()].map(([slot, list]) => (
         <section key={slot} className="grid border-t border-ivory/10 md:grid-cols-[120px_1fr]">
           <h3 className="pb-1 pt-5 font-sans text-sm tabular-nums text-gold md:pb-5">
@@ -63,23 +62,26 @@ export function BookingList({ bookings, showBranch }: { bookings: StaffBooking[]
   );
 }
 
-function BookingRow({ b, showBranch }: { b: StaffBooking; showBranch: boolean }) {
-  const router = useRouter();
+function BookingRow({ b: fromServer, showBranch }: { b: StaffBooking; showBranch: boolean }) {
   const [busy, start] = useTransition();
+  // Show the new status the moment it's tapped; the server's answer replaces it.
+  const [override, setOverride] = useState<StaffBooking["status"] | null>(null);
+  useEffect(() => setOverride(null), [fromServer.status]);
+  const b = override ? { ...fromServer, status: override } : fromServer;
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"idle" | "cancel">("idle");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState(b.staff_notes ?? "");
   const [msg, setMsg] = useState<string | null>(null);
 
-  const run = (fn: () => Promise<StaffResult>, after?: () => void) => {
+  const run = (fn: () => Promise<StaffResult>, opts: { to?: StaffBooking["status"]; after?: () => void } = {}) => {
     if (busy) return;               // one tap, one save
     setMsg(null);
+    if (opts.to) setOverride(opts.to);
     start(async () => {
-      const res = await fn();
-      if (!res.ok) setMsg(res.error);
-      else after?.();
-      router.refresh();
+      const res = await fn();       // revalidatePath brings the fresh list back with the reply
+      if (!res.ok) { setOverride(null); setMsg(res.error); }
+      else opts.after?.();
     });
   };
 
@@ -112,12 +114,12 @@ function BookingRow({ b, showBranch }: { b: StaffBooking; showBranch: boolean })
             <Phone size={16} strokeWidth={1.5} aria-hidden />
           </a>
           {b.status === "pending" && (
-            <button type="button" disabled={busy} onClick={() => run(() => advanceBooking(b.id, "pending"))}
-              className="btn-gold h-10 px-5 disabled:opacity-60">{busy ? "Saving…" : "Confirm"}</button>
+            <button type="button" disabled={busy} onClick={() => run(() => advanceBooking(b.id, "pending"), { to: "confirmed" })}
+              className="btn-gold h-10 px-5 disabled:opacity-60">Confirm</button>
           )}
           {b.status === "confirmed" && (
-            <button type="button" disabled={busy} onClick={() => run(() => advanceBooking(b.id, "confirmed"))}
-              className="btn-line h-10 px-5 disabled:opacity-60">{busy ? "Saving…" : "Seated"}</button>
+            <button type="button" disabled={busy} onClick={() => run(() => advanceBooking(b.id, "confirmed"), { to: "completed" })}
+              className="btn-line h-10 px-5 disabled:opacity-60">Seated</button>
           )}
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="More"
             className="press grid h-12 w-12 place-items-center text-ivory/60 hover:text-ivory">
@@ -152,7 +154,7 @@ function BookingRow({ b, showBranch }: { b: StaffBooking; showBranch: boolean })
                   className="mt-1.5 w-full border-b border-ivory/25 bg-transparent py-2 text-sm focus:border-gold focus:outline-none"
                   placeholder="Guest called to cancel" />
               </label>
-              <button type="button" disabled={busy} onClick={() => run(() => cancelBooking(b.id, reason), () => setMode("idle"))}
+              <button type="button" disabled={busy} onClick={() => reason.trim().length < 3 ? setMsg("Say why, in a few words.") : run(() => cancelBooking(b.id, reason), { to: "cancelled", after: () => { setMode("idle"); setOpen(false); } })}
                 className="btn-line h-10 px-4 text-gold disabled:opacity-60">Cancel it</button>
               <button type="button" onClick={() => setMode("idle")} className="press min-h-12 px-3 text-sm text-ivory/60">Keep</button>
             </div>

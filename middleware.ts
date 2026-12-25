@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { rolesFor, homeFor, type AppRole } from "@/lib/auth/roles";
+import { rolesFor } from "@/lib/auth/roles";
 
-// Runs before every page request:
+// Runs only on the signed-in areas (/account, /staff, /admin):
 // 1. refreshes the Supabase session cookie so sign-ins don't silently expire;
-// 2. keeps people out of areas their role can't use (/account, /staff, /admin).
-// The database (RLS) is still the real lock. This just gives a clean redirect.
+// 2. sends anyone not signed in to the sign-in page.
+// Public pages skip it completely, so they never wait on a trip to Supabase and
+// can be served straight from Vercel's cache. The database (RLS) is the real lock.
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -35,18 +36,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const { data } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  const role = (data?.role ?? "customer") as AppRole;
-  if (!allowed.includes(role)) {
-    const url = request.nextUrl.clone();
-    url.pathname = homeFor(role);
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  // The role check happens once, in each area's layout (requireRole), so it isn't
+  // paid for twice on every click.
   return response;
 }
 
 export const config = {
-  // Skip static files, images and API routes (route handlers check auth themselves).
-  matcher: ["/((?!_next/static|_next/image|api|favicon.ico|icon|og|.*\\.(?:svg|png|jpg|jpeg|webp|avif)$).*)"],
+  matcher: ["/account/:path*", "/staff/:path*", "/admin/:path*"],
 };

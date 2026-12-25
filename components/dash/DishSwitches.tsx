@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { formatNaira } from "@/lib/money";
 import type { StaffDish } from "@/lib/data/staff";
@@ -52,7 +51,6 @@ export function DishSwitches({ categories, items }: { categories: { id: string; 
 }
 
 function DishRow({ d, on, onSaved }: { d: StaffDish; on: boolean; onSaved: (v: boolean) => void }) {
-  const router = useRouter();
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -64,7 +62,6 @@ function DishRow({ d, on, onSaved }: { d: StaffDish; on: boolean; onSaved: (v: b
     start(async () => {
       const res = await setDishAvailable(d.id, next);
       if (!res.ok) { onSaved(!next); setMsg(res.error); }
-      router.refresh();
     });
   };
 
