@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
+import { emailLinkUrl, supabaseEmailLinks } from "@/lib/supabase/email-links";
 import { homeFor, rolesFor, type AppRole } from "@/lib/auth/roles";
 import { safeNext } from "@/lib/auth/next-path";
 
@@ -66,21 +66,23 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
   }
 
   const next = safeNext(formData.get("next")) ?? "/account";
-  const supabase = await supabaseServer();
   // Every new account starts as a customer. The role comes only from a staff
   // invite, applied in the database after the email is confirmed.
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await supabaseEmailLinks().auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.name, phone: parsed.data.phone },
-      emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: emailLinkUrl(next),
     },
   });
   if (error) return { error: friendly(error.message), values: keep(formData, ["name", "phone", "email"]) };
 
   // Email confirmation switched off in Supabase: signed straight in.
-  if (data.session) redirect(next);
+  if (data.session) {
+    await (await supabaseServer()).auth.setSession(data.session);
+    redirect(next);
+  }
 
   // Same reply whether or not the email already has an account, so the form
   // can't be used to find out who is registered.
@@ -99,9 +101,8 @@ const resetSchema = z.object({ email });
 export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = resetSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: parsed.error.issues[0].message, field: "email", values: keep(formData, ["email"]) };
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  const { error } = await supabaseEmailLinks().auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: emailLinkUrl("/reset-password"),
   });
   // Supabase limits how often reset emails go out; tell the person to wait.
   if (error && /rate|too many|seconds/i.test(error.message)) return { error: friendly(error.message), values: keep(formData, ["email"]) };
@@ -128,4 +129,17 @@ export async function setNewPassword(_prev: AuthState, formData: FormData): Prom
   }
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   redirect(homeFor((profile?.role ?? "customer") as AppRole));
+}
+
+const linkSchema = z.object({ accessToken: z.string().min(20).max(8000), refreshToken: z.string().min(6).max(500) });
+
+/** Turns the sign-in details from an emailed link into a normal signed-in session. */
+export async function finishEmailLink(input: { accessToken: string; refreshToken: string }): Promise<{ ok: boolean }> {
+  const parsed = linkSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const supabase = await supabaseServer();
+  // Supabase checks the token is genuine before the session is saved.
+  const { error } = await supabase.auth.setSession({ access_token: parsed.data.accessToken, refresh_token: parsed.data.refreshToken });
+  if (error) console.warn("[auth/link] failed:", error.code ?? error.name);
+  return { ok: !error };
 }

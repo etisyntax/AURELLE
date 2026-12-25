@@ -73,7 +73,7 @@ export function RegisterForm({ next }: { next: string | null }) {
       <div className="text-center" role="status">
         <p className={tag}>CHECK YOUR EMAIL</p>
         <p className="mt-4 text-lg">We sent a link to <span className="text-gold">{state.sent}</span>.</p>
-        <p className="mt-3 text-sm text-ivory/65">Open it on this phone or laptop to finish. It can take a minute to arrive, so check spam too.</p>
+        <p className="mt-3 text-sm text-ivory/65">Open it on any phone or laptop to finish. It can take a minute to arrive, so check spam too.</p>
         <Link href="/sign-in" className="btn-line mt-8 inline-flex">Back to sign in</Link>
       </div>
     );
