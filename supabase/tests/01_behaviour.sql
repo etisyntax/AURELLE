@@ -328,4 +328,23 @@ reset role;
 select t.ok((select count(*) = 0 from public.reservations where branch_id is null), 'every booking has a branch');
 select t.ok((select (public.get_reservation_by_token((select v from t.ctx where k='r1_token')) ->> 'branch_city') is not null), 'tracking shows the branch city');
 
+
+-- ===================================================================
+\echo '--- Order branches'
+-- ===================================================================
+select t.ok((select count(*) = 4 from public.delivery_zones z join public.branches b on b.id = z.branch_id where b.slug = 'abuja'),
+  'Abuja has its own 4 delivery zones');
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.expect_error(format($$select * from public.create_order('[{"menu_item_id":"%s","qty":1}]'::jsonb, 'delivery',
+  (select v::uuid from t.ctx where k='vi'), 'Zone Test', 'z@t.com', '08022223333', '5 Aminu Kano Crescent', null, 'cash', null,
+  gen_random_uuid(), 'abuja')$$, (select v from t.ctx where k='jollof')), 'zone_not_supported', 'Abuja kitchen cannot deliver to a Lagos zone');
+select t.ok((select count(*) = 1 from public.create_order(format('[{"menu_item_id":"%s","qty":2}]', (select v from t.ctx where k='jollof'))::jsonb,
+  'pickup', null, 'PH Pickup', 'p@h.com', '08022223333', null, null, 'cash', null, gen_random_uuid(), 'port-harcourt')),
+  'Port Harcourt pickup order succeeds');
+reset role;
+select t.ok((select count(*) = 0 from public.orders where branch_id is null), 'every order has a branch');
+select t.ok((select (public.get_order_by_token((select v from t.ctx where k='o1_token')) ->> 'branch_city') = 'Lagos'),
+  'order tracking shows the branch city');
+
 \echo '--- ALL CHECKS PASSED'

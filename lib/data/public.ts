@@ -129,6 +129,22 @@ export async function getBookableExperiences(): Promise<BookableExperience[]> {
   } catch (e) { logOnce("experiences", e); return []; }
 }
 
+export type DeliveryZone = { id: string; name: string; fee_kobo: number; eta_minutes: number; branch: string };
+
+/** Active delivery zones, each tagged with its branch slug. */
+export async function getDeliveryZones(): Promise<DeliveryZone[]> {
+  try {
+    const { data, error } = await supabasePublic()
+      .from("delivery_zones").select("id, name, fee_kobo, eta_minutes, sort_order, branches!inner(slug)")
+      .eq("is_active", true).order("sort_order");
+    if (error) throw error;
+    return (data ?? []).map((z) => {
+      const b = z.branches as unknown as { slug: string } | { slug: string }[];
+      return { id: z.id, name: z.name, fee_kobo: z.fee_kobo, eta_minutes: z.eta_minutes, branch: Array.isArray(b) ? b[0]?.slug : b.slug };
+    });
+  } catch (e) { logOnce("delivery zones", e); return []; }
+}
+
 /** How many dishes the menu has, for the "Full menu" button. */
 export async function getMenuCount(): Promise<number> {
   try {

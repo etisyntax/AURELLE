@@ -14,7 +14,7 @@ const MESSAGES: Record<string, string> = {
   item_unavailable: "One of your dishes has just become unavailable. Please review your cart.",
   invalid_quantity: "Please check the quantities in your cart.",
   invalid_items: "Your cart looks empty. Please add a dish first.",
-  zone_not_supported: "We don't deliver to that area yet, but you can collect your order from us.",
+  zone_not_supported: "That area isn't covered by this branch. Choose another area or pick up instead.",
   address_required: "Please enter a delivery address.",
   kitchen_closed: "Our kitchen has closed for online orders today.",
   not_open_yet: "Online ordering opens when we do. Please check our hours.",
@@ -23,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   invalid_email: "Please enter a valid email address.",
   invalid_phone: "Please enter a valid phone number.",
   branch_not_found: "Please choose one of our branches.",
+  notes_too_long: "Please keep your notes a little shorter.",
   requests_too_long: "Please keep special requests under 1,000 characters.",
 };
 
