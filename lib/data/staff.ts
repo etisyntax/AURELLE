@@ -40,20 +40,20 @@ export type StaffBooking = {
   status: "pending" | "confirmed" | "cancelled" | "completed";
   deposit_required: boolean; deposit_amount_kobo: number; deposit_payment_status: string;
   created_at: string;
-  experience: { name: string } | null;
+  experience: { title: string } | null;
   branch: { city: string; slug: string } | null;
 };
 
 export async function getBookings(date: string, branchId: string | null): Promise<StaffBooking[]> {
   const db = await supabaseServer();
   let q = db.from("reservations")
-    .select("id, ref_no, name, phone, email, reservation_date, slot_time, guests, occasion, special_requests, staff_notes, status, deposit_required, deposit_amount_kobo, deposit_payment_status, created_at, experience:experiences(name), branch:branches(city, slug)")
+    .select("id, ref_no, name, phone, email, reservation_date, slot_time, guests, occasion, special_requests, staff_notes, status, deposit_required, deposit_amount_kobo, deposit_payment_status, created_at, experience:experiences(title), branch:branches(city, slug)")
     .eq("reservation_date", date)
     .order("slot_time")
     .order("created_at");
   if (branchId) q = q.eq("branch_id", branchId);
   const { data, error } = await q;
-  if (error) console.error("[staff] bookings", error.message);
+  if (error) throw new Error(`Bookings failed to load: ${error.message}`);
   return (data ?? []) as unknown as StaffBooking[];
 }
 
@@ -95,7 +95,7 @@ export async function getOrders(branchId: string | null): Promise<StaffOrder[]> 
     .limit(200);
   if (branchId) q = q.eq("branch_id", branchId);
   const { data, error } = await q;
-  if (error) console.error("[staff] orders", error.message);
+  if (error) throw new Error(`Orders failed to load: ${error.message}`);
   return (data ?? []) as unknown as StaffOrder[];
 }
 

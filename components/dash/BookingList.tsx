@@ -98,7 +98,7 @@ function BookingRow({ b, showBranch }: { b: StaffBooking; showBranch: boolean })
           </p>
           <p className="mt-1 text-xs text-ivory/50">
             {b.ref_no}
-            {b.experience ? ` · ${b.experience.name}` : ""}
+            {b.experience ? ` · ${b.experience.title}` : ""}
             {b.deposit_required ? ` · Deposit ${formatNaira(b.deposit_amount_kobo)} ${depositOwed ? "not paid" : "paid"}` : ""}
           </p>
           {b.special_requests && <p className="mt-2 max-w-prose text-sm text-ivory/80">“{b.special_requests}”</p>}

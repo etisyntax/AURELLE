@@ -8,7 +8,7 @@ import { BookingList } from "@/components/dash/BookingList";
 import { KitchenSwitch } from "@/components/dash/StaffNav";
 import { LiveRefresh } from "@/components/dash/LiveRefresh";
 
-export const metadata: Metadata = { title: "Bookings" };
+export const metadata: Metadata = { title: { absolute: "Bookings | AURÉLLE Team" } };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
