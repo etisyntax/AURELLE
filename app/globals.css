@@ -22,6 +22,7 @@
   --radius-image: 2px;
 
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
@@ -99,9 +100,11 @@
 @utility lnk {
   background: linear-gradient(var(--color-gold), var(--color-gold)) left bottom / 0 1px no-repeat;
   transition: background-size 0.6s var(--ease-editorial), color 0.3s;
-  &:hover {
-    background-size: 100% 1px;
-    color: var(--color-gold);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-size: 100% 1px;
+      color: var(--color-gold);
+    }
   }
 }
 
@@ -111,29 +114,45 @@
     min-height: 48px; padding: 0 34px;
     background: var(--color-gold); color: var(--color-midnight); border: 1px solid var(--color-gold);
     font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
-    transition: background-color .4s, border-color .4s, color .4s;
+    transition: transform 160ms var(--ease-out-strong), background-color .2s ease, border-color .2s ease, color .2s ease;
   }
-  .btn-gold:hover { background: var(--color-ivory); border-color: var(--color-ivory); }
   .btn-line {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     min-height: 48px; padding: 0 34px; border: 1px solid currentColor;
     font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
-    transition: background-color .4s, color .4s, border-color .4s;
+    transition: transform 160ms var(--ease-out-strong), background-color .2s ease, color .2s ease, border-color .2s ease;
   }
-  .btn-line:hover { border-color: var(--color-gold); color: var(--color-gold); }
+  .btn-dark {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 56px; padding: 0 30px; background: var(--color-midnight); color: var(--color-ivory);
+    font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase;
+    transition: transform 160ms var(--ease-out-strong), background-color .2s ease;
+  }
+  /* Pressable things shrink a touch, so a tap feels heard */
+  .press { transition: transform 160ms var(--ease-out-strong), background-color .2s ease, color .2s ease, border-color .2s ease; }
+  .btn-gold:active, .btn-line:active, .btn-dark:active, .press:active { transform: scale(0.97); }
   .zoom-wrap { overflow: hidden; }
-  .zoom-wrap > * { transition: transform 1.4s var(--ease-editorial); }
-  .zoom-wrap:hover > * { transform: scale(1.04); }
-  .row .arrow { transition: transform .5s var(--ease-editorial), color .3s; }
-  .row:hover .arrow { transform: translateX(8px); color: var(--color-gold); }
+  .zoom-wrap > * { transition: transform 900ms var(--ease-out-strong); }
+  .row .arrow { transition: transform 200ms var(--ease-out-strong), color .2s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-gold:hover { background: var(--color-ivory); border-color: var(--color-ivory); }
+    .btn-line:hover { border-color: var(--color-gold); color: var(--color-gold); }
+    .btn-dark:hover { background: var(--color-brown); }
+    .zoom-wrap:hover > * { transform: scale(1.03); }
+    .row:hover .arrow { transform: translateX(6px); color: var(--color-gold); }
+  }
+  .dots { flex: 1; min-width: 24px; border-bottom: 1px dotted rgba(51,37,31,0.35); transform: translateY(-5px); }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
-@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
-.rise { animation: rise 1.4s var(--ease-editorial) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+.rise { animation: rise 700ms var(--ease-out-strong) both; }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } }
 .sheet-up { animation: sheet-up .45s var(--ease-editorial) both; }
+/* Bottom sheet on phones: slides up by its own height, iOS-like curve */
+@keyframes sheet-in { from { transform: translateY(100%); } }
+.sheet-in { animation: sheet-in 320ms cubic-bezier(.32,.72,0,1) both; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .skeleton {
   background: linear-gradient(90deg, rgba(245,240,232,.04) 25%, rgba(245,240,232,.09) 50%, rgba(245,240,232,.04) 75%);

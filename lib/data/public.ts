@@ -9,7 +9,8 @@ export type Branch = {
   map_road: string; map_water: string; maps_url: string | null;
 };
 export type Review = { author_name: string; body: string };
-export type OpeningHours = { weekday: number; opens_at: string | null; closes_at: string | null; is_closed: boolean };
+export type { HoursRow as OpeningHours } from "@/lib/hours";
+import type { HoursRow as OpeningHours } from "@/lib/hours";
 export type MenuItem = {
   id: string; name: string; slug: string; description: string; price_kobo: number;
   image_path: string | null; image_alt: string | null; is_available: boolean;
@@ -90,16 +91,11 @@ export async function getSignatureDishes(slugs: string[]): Promise<MenuItem[]> {
   } catch (e) { logOnce("signature dishes", e); return []; }
 }
 
-// "12:00:00" -> "12:00"
-export function hhmm(t: string | null) { return t ? t.slice(0, 5) : ""; }
-
-// Groups the week into the three lines the design shows.
-export function hoursSummary(rows: OpeningHours[]) {
-  const by = (d: number) => rows.find((r) => r.weekday === d);
-  const line = (d: number) => { const r = by(d); return !r || r.is_closed ? "Closed" : `${hhmm(r.opens_at)} to ${hhmm(r.closes_at)}`; };
-  return [
-    { days: "Monday to Thursday", time: line(1) },
-    { days: "Friday and Saturday", time: line(5) },
-    { days: "Sunday", time: line(0) },
-  ];
+/** How many dishes the menu has, for the "Full menu" button. */
+export async function getMenuCount(): Promise<number> {
+  try {
+    const { count, error } = await supabasePublic().from("menu_items").select("id", { count: "exact", head: true });
+    if (error) throw error;
+    return count ?? 0;
+  } catch (e) { logOnce("menu count", e); return 0; }
 }

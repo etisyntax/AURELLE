@@ -6,10 +6,10 @@ import { Wordmark } from "@/components/layout/Logo";
 
 const LINKS = [
   { href: "/menu", label: "Menu" },
-  { href: "/#story", label: "Our Story" },
+  { href: "/#story", label: "Our Kitchen" },
   { href: "/#experiences", label: "Experiences" },
   { href: "/order", label: "Order Online" },
-  { href: "/#visit", label: "Visit" },
+  { href: "/#cities", label: "Visit" },
 ];
 
 // Full-screen menu for phones. Locks page scroll while open; Escape closes it.

@@ -1,31 +1,27 @@
 import { Hero } from "@/components/home/Hero";
-import { House, Signature, Philosophy, PrivateDining } from "@/components/home/Sections";
+import { Cities, MenuCard, Kitchen, HOME_DISH_SLUGS } from "@/components/home/Sections";
 import { Experiences } from "@/components/home/Experiences";
 import { Reviews } from "@/components/home/Reviews";
-import { Visit } from "@/components/home/Visit";
-import { getBranches, getOpeningHours, getReviews, getSignatureDishes, hoursSummary } from "@/lib/data/public";
+import { getBranches, getMenuCount, getOpeningHours, getReviews, getSignatureDishes } from "@/lib/data/public";
 
-// Rebuilt in the background at most every five minutes, so menu prices,
-// reviews and opening hours changed in the dashboard show up without a deploy.
+// Rebuilt in the background at most every five minutes, so prices, reviews and
+// hours changed in the dashboard show up without a deploy. "Open now" and the
+// booking times are worked out in the visitor's browser, so they are never stale.
 export const revalidate = 300;
 
-const SIGNATURE_SLUGS = ["grilled-tiger-prawns", "aurelle-signature-jollof", "grilled-ribeye-steak"];
-
 export default async function HomePage() {
-  const [branches, reviews, hours, dishes] = await Promise.all([
-    getBranches(), getReviews(), getOpeningHours(), getSignatureDishes(SIGNATURE_SLUGS),
+  const [branches, reviews, hours, dishes, total] = await Promise.all([
+    getBranches(), getReviews(), getOpeningHours(), getSignatureDishes(HOME_DISH_SLUGS), getMenuCount(),
   ]);
   return (
     <>
-      <Hero branches={branches} />
+      <Hero branches={branches} hours={hours} />
       <main>
-        <House />
-        <Signature dishes={dishes} />
-        <Philosophy />
+        <Cities branches={branches} hours={hours} />
+        {dishes.length > 0 && <MenuCard dishes={dishes} total={total} />}
+        <Kitchen />
         <Experiences />
-        <PrivateDining />
         <Reviews reviews={reviews} />
-        <Visit branches={branches} hours={hoursSummary(hours)} />
       </main>
     </>
   );

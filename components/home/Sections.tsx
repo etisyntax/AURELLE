@@ -1,128 +1,120 @@
 import Link from "next/link";
 import { Picture } from "@/components/editorial/Picture";
-import { SectionLabel } from "@/components/editorial/SectionLabel";
+import { BranchStatus } from "@/components/home/OpenStatus";
+import { whatsappLink } from "@/components/home/Hero";
 import { formatNaira } from "@/lib/money";
-import type { MenuItem } from "@/lib/data/public";
+import type { Branch, MenuItem } from "@/lib/data/public";
+import type { HoursRow } from "@/lib/hours";
 
 const h2 = "text-balance font-display font-light";
 
-export function House() {
-  return (
-    <section id="story" className="py-[88px] md:pb-40 md:pt-[170px]">
-      <div className="wrap grid items-start gap-8 md:grid-cols-12 md:gap-6">
-        <div className="relative md:col-span-5">
-          <div className="zoom-wrap"><Picture alt="The AURÉLLE dining room" label="Dining room" className="aspect-[3/4]" sizes="(min-width: 860px) 40vw, 100vw" /></div>
-          <div className="zoom-wrap absolute -bottom-[88px] -right-24 hidden w-[58%] outline outline-[14px] outline-midnight md:block">
-            <Picture alt="A chef plating a dish" label="Plating" className="aspect-square bg-[#201914]" sizes="25vw" />
-          </div>
-        </div>
-        <div className="md:col-span-6 md:col-start-7 md:pt-10">
-          <SectionLabel no="I">The House</SectionLabel>
-          <h2 className={`${h2} mt-7 text-[40px] leading-[1.04] md:text-[66px]`}>Lagos at the table, the world on the plate.</h2>
-          <p className="mt-7 max-w-[420px] text-[17px] text-ivory/80">Contemporary international cooking, shaped by the flavours of home.</p>
-          <Link href="/#story" className="lnk eyebrow mt-9 inline-block pb-1.5">Our Story</Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const FALLBACK_SIGNATURE = [
-  { name: "Tiger Prawns", price: 1800000, desc: "Garlic butter, charred lime." },
-  { name: "Signature Jollof", price: 1500000, desc: "Wood smoked, sweet plantain." },
-  { name: "Aged Ribeye", price: 3200000, desc: "Bone marrow butter, peppercorn jus." },
-];
-const SHORT_NAMES: Record<string, { name: string; desc: string }> = {
-  "grilled-tiger-prawns": { name: "Tiger Prawns", desc: "Garlic butter, charred lime." },
-  "aurelle-signature-jollof": { name: "Signature Jollof", desc: "Wood smoked, sweet plantain." },
-  "grilled-ribeye-steak": { name: "Aged Ribeye", desc: "Bone marrow butter, peppercorn jus." },
+// A line on each room's character. Keyed by branch slug; a new branch simply shows none.
+const MOODS: Record<string, string> = {
+  lagos: "Lagoon light and a long bar",
+  abuja: "Quiet tables, low lamps",
+  "port-harcourt": "A garden courtyard",
 };
 
-export function Signature({ dishes }: { dishes: MenuItem[] }) {
-  const cards = dishes.length
-    ? dishes.map((d) => ({ name: SHORT_NAMES[d.slug]?.name ?? d.name, price: d.price_kobo, desc: SHORT_NAMES[d.slug]?.desc ?? d.description, image: d.image_path, alt: d.image_alt ?? d.name }))
-    : FALLBACK_SIGNATURE.map((d) => ({ ...d, image: null, alt: d.name }));
-  const offsets = ["", "md:mt-[120px]", "md:mt-10"];
+export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRow[] }) {
   return (
-    <section id="signature" className="bg-ivory py-[88px] text-brown md:py-40">
+    <section id="cities" className="scroll-mt-6 py-20 md:py-[140px]">
       <div className="wrap">
-        <div className="text-center">
-          <SectionLabel no="II" tone="brown" center>Signature</SectionLabel>
-          <h2 className={`${h2} mt-6 text-[40px] leading-[0.98] text-midnight md:text-[84px]`}>The plates we are <em>known</em> for.</h2>
+        <div className="grid items-end gap-7 md:grid-cols-12 md:gap-6">
+          <h2 className={`${h2} text-[40px] leading-none md:col-span-7 md:text-[72px]`}>Three rooms, <em>one</em> kitchen.</h2>
+          <p className="text-taupe md:col-span-4 md:col-start-9">Each AURÉLLE is shaped by its city. The menu travels with us.</p>
         </div>
-        <div className="no-scrollbar -mr-[22px] mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto pr-[22px] md:mr-0 md:mt-24 md:grid md:grid-cols-3 md:items-start md:gap-6 md:overflow-visible md:pr-0">
-          {cards.map((c, i) => (
-            <Link key={c.name} href="/menu" className={`zoom-wrap-parent block w-[76%] flex-none snap-start md:w-auto ${offsets[i] ?? ""}`}>
-              <div className="zoom-wrap"><Picture src={c.image} alt={c.alt} label={c.name} tone="light" className="aspect-[3/4]" sizes="(min-width: 860px) 30vw, 76vw" /></div>
-              <div className="mt-5 flex items-baseline justify-between gap-3">
-                <span className="font-display text-[28px] text-midnight">{c.name}</span>
-                <span className="text-sm font-medium tabular-nums">{formatNaira(c.price)}</span>
-              </div>
-              <p className="mt-1 text-sm">{c.desc}</p>
-            </Link>
-          ))}
-        </div>
-        <div className="mt-20 text-center">
-          <Link href="/menu" className="btn-line min-h-14 px-11 text-midnight">View the Full Menu</Link>
+        <div className="no-scrollbar -mr-5 mt-12 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pr-5 md:mr-0 md:mt-16 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pr-0">
+          {branches.map((b) => {
+            const directions = b.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AURÉLLE ${b.street}, ${b.area}`)}`;
+            return (
+              <article key={b.slug} className="w-[82%] flex-none snap-start md:w-auto">
+                <div className="zoom-wrap relative aspect-[4/5] md:aspect-[3/4]">
+                  <Picture alt={`The AURÉLLE ${b.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="(min-width: 860px) 30vw, 82vw" />
+                  <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,0)_45%,rgba(16,16,16,0.88)_100%)]" />
+                  <div className="absolute inset-x-6 bottom-[22px]">
+                    {MOODS[b.slug] && <p className="text-xs text-ivory/75">{MOODS[b.slug]}</p>}
+                    <h3 className="mt-1.5 font-display text-5xl font-light leading-none">{b.city}</h3>
+                  </div>
+                </div>
+                <div className="border-b border-ivory/12 py-[18px]">
+                  <p className="text-sm text-taupe">{b.street}, {b.area.replace(`, ${b.city}`, "")}</p>
+                  <div className="mt-1.5"><BranchStatus hours={hours} /></div>
+                </div>
+                <div className="eyebrow flex gap-[22px] pt-3 text-[11px] tracking-[0.22em]">
+                  <Link href={`/reservations?branch=${b.slug}`} className="lnk inline-flex min-h-11 items-center">Book</Link>
+                  <a href={whatsappLink(b)} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">WhatsApp</a>
+                  <a href={directions} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">Directions</a>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-export function Philosophy() {
-  const pillars = [
-    ["01", "Sourced close", "From Nigerian markets each morning."],
-    ["02", "Cooked with craft", "Classical technique, familiar flavour."],
-    ["03", "Served with care", "Hospitality that remembers you."],
-  ];
+// Short menu lines for the homepage list; the full descriptions live on the menu page.
+const SHORT: Record<string, { name?: string; note: string }> = {
+  "truffle-cream-soup": { note: "Wild mushroom, parmesan crisp" },
+  "suya-beef-carpaccio": { note: "Yaji spice, pickled shallot" },
+  "aurelle-signature-jollof": { name: "Signature Jollof", note: "Wood smoked, sweet plantain" },
+  "grilled-tiger-prawns": { note: "Garlic butter, charred lime" },
+  "grilled-ribeye-steak": { name: "Aged Ribeye", note: "Bone marrow butter, peppercorn jus" },
+  "chocolate-fondant": { note: "Molten centre, vanilla cream" },
+};
+export const HOME_DISH_SLUGS = Object.keys(SHORT);
+
+export function MenuCard({ dishes, total }: { dishes: MenuItem[]; total: number }) {
+  const jollof = dishes.find((d) => d.slug === "aurelle-signature-jollof");
   return (
-    <section className="py-[88px] md:py-[170px]">
-      <div className="wrap">
-        <div className="grid items-center gap-8 md:grid-cols-12 md:gap-6">
-          <div className="md:col-span-7">
-            <div aria-hidden className="h-[72px] font-display text-[160px] leading-[0.6] text-gold">“</div>
-            <p className={`${h2} text-[32px] italic leading-[1.1] md:text-[60px]`}>We cook with restraint, so the ingredient speaks first.</p>
-            <div className="eyebrow mt-10 flex items-center gap-[18px]"><span aria-hidden className="h-px w-6 bg-gold" />Tobi Adeyemi, Executive Chef</div>
+    <section id="menu" className="scroll-mt-6 bg-ivory py-20 text-brown md:py-[140px]">
+      <div className="wrap grid items-center gap-12 md:grid-cols-12 md:gap-6">
+        <figure className="md:col-span-6">
+          <Picture
+            src={jollof?.image_path} alt={jollof?.image_alt ?? "AURÉLLE Signature Jollof"} label="Signature Jollof photograph"
+            tone="light" className="aspect-[4/5] text-[#6b5a4e]" sizes="(min-width: 860px) 45vw, 100vw"
+          />
+          <figcaption className="mt-3.5 text-[11px] tracking-[0.14em] text-[#6b5a4e]">
+            <span className="text-[#8a6a35]">ABOVE</span>&nbsp;&nbsp;Signature Jollof, smoked over wood
+          </figcaption>
+        </figure>
+        <div className="md:col-span-5 md:col-start-8">
+          <p className="eyebrow tracking-[0.3em] text-[#8a6a35]">From the menu</p>
+          <h2 className={`${h2} mt-4 text-[40px] leading-none text-midnight md:text-[64px]`}>Tonight, in <em>short</em>.</h2>
+          <ul className="mt-11">
+            {dishes.map((d) => (
+              <li key={d.id} className={`border-t border-brown/[0.14] py-4 ${d.is_available ? "" : "opacity-55"}`}>
+                <div className="flex items-baseline gap-3">
+                  <span className="font-display text-[22px] text-midnight md:text-[25px]">{SHORT[d.slug]?.name ?? d.name}</span>
+                  <span className="dots" aria-hidden />
+                  <span className="text-[15px] font-medium tabular-nums">{formatNaira(d.price_kobo)}</span>
+                </div>
+                <p className="mt-0.5 text-[13px] text-[#6b5a4e]">
+                  {d.is_available ? SHORT[d.slug]?.note ?? d.description : "Unavailable today"}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-9 flex flex-wrap items-center gap-7">
+            <Link href="/menu" className="btn-dark">{total ? `Full menu, ${total} dishes` : "Full menu"}</Link>
+            <Link href="/order" className="lnk eyebrow pb-[5px] text-midnight">Order for delivery</Link>
           </div>
-          <div className="zoom-wrap md:col-span-4 md:col-start-9">
-            <Picture alt="Executive chef Tobi Adeyemi" label="Chef portrait" className="aspect-[4/5]" sizes="(min-width: 860px) 30vw, 100vw" />
-          </div>
-        </div>
-        <div className="mt-16 grid gap-8 md:mt-[110px] md:grid-cols-3 md:gap-6">
-          {pillars.map(([n, t, d]) => (
-            <div key={n} className="border-t border-gold/45 pt-6">
-              <div className="eyebrow text-gold">{n}</div>
-              <div className="mt-3 font-display text-[30px]">{t}</div>
-              <p className="mt-1.5 text-taupe">{d}</p>
-            </div>
-          ))}
         </div>
       </div>
     </section>
   );
 }
 
-export function PrivateDining() {
+export function Kitchen() {
   return (
-    <section id="private" className="relative md:flex md:min-h-[860px] md:items-center">
-      <Picture alt="The AURÉLLE private dining room" label="Private dining room" labelPosition="top-left" tone="dark"
-        className="h-[380px] bg-[#1c1612] md:!absolute md:inset-0 md:h-auto" />
-      <div className="relative w-full md:wrap">
-        <div className="grid md:grid-cols-12 md:gap-6">
-          <div className="bg-ivory px-[22px] py-14 text-brown md:col-span-6 md:col-start-7 md:px-[68px] md:py-[76px]">
-            <SectionLabel no="IV" tone="brown">Private Dining</SectionLabel>
-            <h2 className={`${h2} mt-[22px] text-[40px] leading-[1.02] text-midnight md:text-[58px]`}>A room of your own.</h2>
-            <p className="mt-5 max-w-[400px]">Up to fourteen guests, a team and menu of your own.</p>
-            <dl className="mt-7 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 border-y border-brown/20 py-[18px] text-sm">
-              <dt className="pt-0.5 text-[10px] tracking-[0.3em]">GUESTS</dt><dd>Up to 14</dd>
-              <dt className="pt-0.5 text-[10px] tracking-[0.3em]">DEPOSIT</dt><dd>Refundable, paid online</dd>
-            </dl>
-            <div className="mt-8 flex flex-wrap items-center gap-[26px]">
-              <Link href="/reservations?experience=private-dining" className="inline-flex min-h-14 items-center bg-midnight px-8 text-[11px] uppercase tracking-[0.26em] text-ivory transition-colors hover:bg-brown">Book Private Dining</Link>
-              <Link href="/contact" className="lnk eyebrow pb-1.5 text-midnight">Enquire</Link>
-            </div>
-          </div>
+    <section id="story" className="scroll-mt-6 py-20 md:py-[150px]">
+      <div className="wrap grid items-center gap-8 md:grid-cols-12 md:gap-6">
+        <Picture alt="Executive chef Tobi Adeyemi" label="Chef portrait" className="aspect-[4/5] md:col-span-4" sizes="(min-width: 860px) 30vw, 100vw" />
+        <div className="md:col-span-7 md:col-start-6">
+          <p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p>
+          <p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p>
+          <p className="mt-7 max-w-[460px] text-taupe">Produce comes from Nigerian markets each morning. Technique is classical; the flavour is home.</p>
         </div>
       </div>
     </section>

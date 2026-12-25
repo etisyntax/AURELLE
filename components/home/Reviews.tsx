@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { SectionLabel } from "@/components/editorial/SectionLabel";
 import type { Review } from "@/lib/data/public";
 
 export function Reviews({ reviews }: { reviews: Review[] }) {
@@ -13,7 +12,7 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
   return (
     <section aria-roledescription="carousel" aria-label="Guest reviews" className="py-[88px] text-center md:py-40">
       <div className="wrap">
-        <SectionLabel no="V" center>Guests</SectionLabel>
+        <p className="eyebrow tracking-[0.3em] text-gold">From our guests</p>
         <figure className="mx-auto mt-9 max-w-[960px]">
           <blockquote aria-live="polite" className="min-h-[140px] text-balance font-display text-[32px] font-light italic leading-[1.16] md:text-[52px]">
             “{r.body}”
@@ -22,9 +21,9 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
         </figure>
         {n > 1 && (
           <div className="mt-9 flex items-center justify-center gap-[18px]">
-            <button type="button" aria-label="Previous review" onClick={() => setI((i - 1 + n) % n)} className="h-[50px] w-[50px] rounded-full border border-ivory/30 transition-colors hover:border-gold hover:text-gold">←</button>
+            <button type="button" aria-label="Previous review" onClick={() => setI((i - 1 + n) % n)} className="press h-12 w-12 rounded-full border border-ivory/30 hover:border-gold hover:text-gold">←</button>
             <span className="min-w-16 text-[11px] tracking-[0.3em] text-taupe tabular-nums">{pad(i + 1)} / {pad(n)}</span>
-            <button type="button" aria-label="Next review" onClick={() => setI((i + 1) % n)} className="h-[50px] w-[50px] rounded-full border border-ivory/30 transition-colors hover:border-gold hover:text-gold">→</button>
+            <button type="button" aria-label="Next review" onClick={() => setI((i + 1) % n)} className="press h-12 w-12 rounded-full border border-ivory/30 hover:border-gold hover:text-gold">→</button>
           </div>
         )}
       </div>

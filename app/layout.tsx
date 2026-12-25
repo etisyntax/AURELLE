@@ -33,11 +33,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "AURÉLLE | Modern Dining in Victoria Island, Lagos",
+    default: "AURÉLLE | Modern Dining in Lagos, Abuja and Port Harcourt",
     template: "%s | AURÉLLE",
   },
   description:
-    "AURÉLLE is a premium contemporary restaurant in Victoria Island, Lagos, pairing international cuisine with carefully chosen Nigerian influences.",
+    "AURÉLLE is a contemporary restaurant in Lagos, Abuja and Port Harcourt, pairing international cooking with Nigerian flavour. Book a table or order online.",
   openGraph: {
     type: "website",
     siteName: "AURÉLLE",

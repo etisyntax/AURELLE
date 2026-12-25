@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/menu", label: "Menu", Icon: MenuBookIcon, match: (p: string) => p.startsWith("/menu") },
   { href: "/reservations", label: "Reserve", Icon: CalendarIcon, match: (p: string) => p.startsWith("/reservations") },
   { href: "/order", label: "Order", Icon: BagIcon, match: (p: string) => p.startsWith("/order") },
-  { href: "/#visit", label: "Visit", Icon: PinIcon, match: () => false },
+  { href: "/#cities", label: "Visit", Icon: PinIcon, match: () => false },
 ];
 
 // Phone-only floating bar: icons, with the current page shown as a labelled pill.
