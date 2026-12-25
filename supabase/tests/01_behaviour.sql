@@ -347,4 +347,45 @@ select t.ok((select count(*) = 0 from public.orders where branch_id is null), 'e
 select t.ok((select (public.get_order_by_token((select v from t.ctx where k='o1_token')) ->> 'branch_city') = 'Lagos'),
   'order tracking shows the branch city');
 
+
+-- ===================================================================
+\echo '--- Staff branches'
+-- ===================================================================
+insert into public.staff_invites (email, role, branch_id)
+  values ('abuja.chef@example.com', 'staff', (select id from public.branches where slug = 'abuja'));
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000f1', 'abuja.chef@example.com', now());
+select t.ok((select role = 'staff' and branch_id = (select id from public.branches where slug = 'abuja')
+  from public.profiles where id = '00000000-0000-0000-0000-0000000000f1'), 'invite puts new staff in the Abuja kitchen');
+insert into t.ctx values ('ph_order', (select o.id::text from public.orders o join public.branches b on b.id = o.branch_id where b.slug = 'port-harcourt' limit 1));
+-- An Abuja order to work on
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select count(*) from public.create_order(format('[{"menu_item_id":"%s","qty":1}]', (select v from t.ctx where k='jollof'))::jsonb,
+  'pickup', null, 'Abuja Pickup', 'a@b.com', '08022223333', null, null, 'cash', null, gen_random_uuid(), 'abuja');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t.ok((select count(*) >= 1 and bool_and(b.slug = 'abuja') from public.orders o join public.branches b on b.id = o.branch_id),
+  'Abuja staff see only Abuja orders');
+select t.ok((select count(*) >= 1 and bool_and(b.slug = 'abuja') from public.reservations r join public.branches b on b.id = r.branch_id),
+  'Abuja staff see only Abuja bookings');
+update public.orders set status = 'confirmed' where customer_name = 'Abuja Pickup';
+update public.orders set status = 'confirmed' where id = (select v::uuid from t.ctx where k='ph_order');  -- RLS: 0 rows
+update public.reservations set status = 'confirmed' where name = 'Lagos Party';                    -- RLS: 0 rows
+select t.expect_error($$update public.profiles set branch_id = null where id = auth.uid()$$, 'permission denied', 'staff cannot move themselves to another kitchen');
+select t.ok((select public.set_item_availability((select v::uuid from t.ctx where k='fondant'), false) = false), 'staff can switch a dish off');
+update public.menu_items set price_kobo = 1 where id = (select v::uuid from t.ctx where k='fondant');  -- RLS: 0 rows
+reset role;
+select t.ok((select status = 'confirmed' from public.orders where customer_name = 'Abuja Pickup'), 'Abuja staff moved an Abuja order on');
+select t.ok((select status = 'pending' from public.orders where id = (select v::uuid from t.ctx where k='ph_order')), 'Port Harcourt order untouched by Abuja staff');
+select t.ok((select status = 'pending' from public.reservations where name = 'Lagos Party'), 'Lagos booking untouched by Abuja staff');
+select t.ok((select price_kobo > 1 from public.menu_items where id = (select v::uuid from t.ctx where k='fondant')), 'staff still cannot change prices');
+select t.ok((select not is_available from public.menu_items where id = (select v::uuid from t.ctx where k='fondant')), 'dish now shows unavailable');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select t.expect_error($$select public.set_item_availability((select v::uuid from t.ctx where k='fondant'), true)$$, 'staff_only', 'customers cannot switch dishes');
+reset role;
+
 \echo '--- ALL CHECKS PASSED'

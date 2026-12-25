@@ -86,7 +86,7 @@ All prices are integer kobo (₦15,000 is stored as `1500000`). Totals are alway
 
 ## 5. Testing the database
 
-`supabase/tests/` contains a local harness that imitates Supabase's auth and API roles, then runs 78 behaviour checks as a guest, a customer, staff, the admin and the server. The concurrency test is run separately with two parallel sessions.
+`supabase/tests/` contains a local harness that imitates Supabase's auth and API roles, then runs 89 behaviour checks as a guest, a customer, staff, the admin and the server. The concurrency test is run separately with two parallel sessions.
 
 ```
 npm run test:db     # needs a local Postgres 16 on /tmp/pg:5544

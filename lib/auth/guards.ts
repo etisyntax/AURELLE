@@ -3,7 +3,13 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { type AppRole, homeFor } from "@/lib/auth/roles";
 
-export type SessionProfile = { id: string; email: string; full_name: string | null; role: AppRole };
+export type SessionProfile = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: AppRole;
+  branch_id: string | null;
+};
 
 // Returns the signed-in profile or null. getUser() checks the token with Supabase,
 // unlike getSession(), which only reads the cookie.
@@ -11,7 +17,7 @@ export async function getProfile(): Promise<SessionProfile | null> {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data } = await supabase.from("profiles").select("id, email, full_name, role").eq("id", user.id).single();
+  const { data } = await supabase.from("profiles").select("id, email, full_name, role, branch_id").eq("id", user.id).single();
   return (data as SessionProfile) ?? null;
 }
 
