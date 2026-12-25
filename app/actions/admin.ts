@@ -93,3 +93,16 @@ export async function updateDish(input: { id: string; priceNaira: number; isSign
   revalidatePath("/");
   return { ok: true };
 }
+
+/** Marks a message as handled (or back to open), recording who did it. */
+export async function setMessageHandled(id: string, handled: boolean): Promise<AdminResult> {
+  const profile = await adminOnly();
+  if (!profile) return { ok: false, error: "Please sign in again." };
+  if (!uuid.safeParse(id).success || typeof handled !== "boolean") return { ok: false, error: "Unknown message." };
+  const db = await supabaseServer();
+  const { data, error } = await db.from("enquiries")
+    .update({ is_read: handled, handled_by: handled ? profile.id : null }).eq("id", id).select("id").maybeSingle();
+  if (error || !data) return failure(error?.message);
+  revalidatePath("/admin/messages");
+  return { ok: true };
+}

@@ -25,6 +25,11 @@ const MESSAGES: Record<string, string> = {
   invalid_phone: "Please enter a valid phone number.",
   branch_not_found: "Please choose one of our branches.",
   notes_too_long: "Please keep your notes a little shorter.",
+  invalid_topic: "Please choose what your message is about.",
+  message_length: "Please write a message of at least a few words.",
+  invalid_guests: "Please check the number of guests.",
+  invalid_date: "Please choose a date from today onwards.",
+  too_many_messages: "We've received several messages from this email today. We'll reply soon, or call the restaurant if it's urgent.",
   requests_too_long: "Please keep special requests under 1,000 characters.",
 };
 

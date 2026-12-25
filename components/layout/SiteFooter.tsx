@@ -31,7 +31,7 @@ export function SiteFooter({ branches }: { branches: Branch[] }) {
           ))}
           <nav aria-label="Footer" className="flex flex-col gap-2.5 md:col-span-3">
             <span className="eyebrow mb-1 text-[10px] text-gold">Explore</span>
-            {[["/menu", "Menu"], ["/#experiences", "Experiences"], ["/reservations", "Reservations"], ["/order", "Order Online"]].map(([h, l]) => (
+            {[["/menu", "Menu"], ["/experiences", "Experiences"], ["/reservations", "Reservations"], ["/order", "Order Online"], ["/contact", "Contact"]].map(([h, l]) => (
               <Link key={h} href={h} className="lnk self-start">{l}</Link>
             ))}
           </nav>

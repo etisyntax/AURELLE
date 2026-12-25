@@ -91,3 +91,26 @@ export function statementRange(from: string | null, to: string | null) {
   if (Number.isNaN(a) || Number.isNaN(b) || b < a || (b - a) / 864e5 > 370) return null;
   return { from, to };
 }
+
+export type Message = {
+  id: string; topic: string; subject: string; name: string; email: string; phone: string | null;
+  message: string; preferred_date: string | null; guests: number | null; is_read: boolean; created_at: string;
+  branch: { city: string } | null; handler: { full_name: string | null } | null;
+};
+
+export async function getMessages(show: "open" | "all") {
+  const db = await supabaseServer();
+  let q = db.from("enquiries")
+    .select("id, topic, subject, name, email, phone, message, preferred_date, guests, is_read, created_at, branch:branches(city), handler:profiles!enquiries_handled_by_fkey(full_name)")
+    .order("created_at", { ascending: false }).limit(200);
+  if (show === "open") q = q.eq("is_read", false);
+  const { data, error } = await q;
+  if (error) throw new Error(`Messages failed to load: ${error.message}`);
+  return (data ?? []) as unknown as Message[];
+}
+
+export async function countOpenMessages() {
+  const db = await supabaseServer();
+  const { count } = await db.from("enquiries").select("id", { count: "exact", head: true }).eq("is_read", false);
+  return count ?? 0;
+}

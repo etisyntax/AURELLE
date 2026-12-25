@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth/guards";
 import { signOut } from "@/app/actions/auth";
 import { Wordmark } from "@/components/layout/Logo";
 import { AdminTabs, AdminBottomTabs } from "@/components/admin/AdminNav";
+import { countOpenMessages } from "@/lib/data/admin";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s | AURÉLLE Admin" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireRole(["admin"], "/admin");
   const firstName = (profile.full_name ?? profile.email).split(/[ @]/)[0];
+  const unread = await countOpenMessages();
 
   return (
     <div className="min-h-svh pb-20 md:pb-0 print:pb-0">
@@ -22,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Wordmark className="text-[20px] tracking-[0.32em]" />
             <span className="text-[10px] tracking-[0.3em] text-gold">ADMIN</span>
           </Link>
-          <AdminTabs />
+          <AdminTabs unread={unread} />
           <div className="flex items-center gap-4 text-sm">
             <Link href="/staff/orders" className="lnk hidden text-ivory/65 lg:inline">Kitchen screens</Link>
             <span className="hidden text-ivory/65 sm:inline">{firstName}</span>
@@ -33,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </header>
       {children}
-      <AdminBottomTabs />
+      <AdminBottomTabs unread={unread} />
     </div>
   );
 }

@@ -5,8 +5,8 @@ import { MobileMenu } from "@/components/layout/MobileMenu";
 
 const NAV = [
   { href: "/menu", label: "Menu" },
-  { href: "/#experiences", label: "Experiences" },
-  { href: "/#experiences", label: "Private Dining" },
+  { href: "/experiences", label: "Experiences" },
+  { href: "/experiences#private-dining", label: "Private Dining" },
   { href: "/#cities", label: "Visit" },
 ];
 

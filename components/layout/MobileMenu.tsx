@@ -7,9 +7,10 @@ import { Wordmark } from "@/components/layout/Logo";
 const LINKS = [
   { href: "/menu", label: "Menu" },
   { href: "/#story", label: "Our Kitchen" },
-  { href: "/#experiences", label: "Experiences" },
+  { href: "/experiences", label: "Experiences" },
   { href: "/order", label: "Order Online" },
   { href: "/#cities", label: "Visit" },
+  { href: "/contact", label: "Contact" },
   { href: "/account", label: "Your Account" },
 ];
 

@@ -475,4 +475,35 @@ select t.expect_error($$select public.cancel_my_reservation((select id from publ
   'too_late_to_cancel', 'cannot cancel online within 2 hours of the table');
 reset role;
 
+
+-- ===================================================================
+\echo '--- Enquiries'
+-- ===================================================================
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select public.submit_enquiry('private-dining', 'abuja', 'private-dining', 'Kunle Bello', 'Kunle@Example.com', '08055556666',
+  'Dinner for 12 on a Friday, set menu please.', (select v::date from t.ctx where k='date'), 12) is not null), 'guest sends a private dining enquiry');
+select t.expect_error($$insert into public.enquiries (name, email, message) values ('Spam Bot', 's@b.com', 'buy now buy now')$$, 'permission denied|row-level security', 'direct inserts are closed');
+select t.expect_error($$select public.submit_enquiry('general', null, null, 'X', 'x@y.com', null, 'Hello there', null, null)$$, 'invalid_name', 'too-short name rejected');
+select t.expect_error($$select public.submit_enquiry('general', null, null, 'Xy Z', 'not-an-email', null, 'Hello there', null, null)$$, 'invalid_email', 'bad email rejected');
+select t.expect_error($$select public.submit_enquiry('lottery', null, null, 'Xy Z', 'x@y.com', null, 'Hello there', null, null)$$, 'invalid_topic', 'unknown topic rejected');
+select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number one', null, null);
+select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number two', null, null);
+select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number three', null, null);
+select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number four', null, null);
+select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number five', null, null);
+select t.expect_error($$select public.submit_enquiry('general', null, null, 'Flood Test', 'flood@example.com', null, 'Message number six', null, null)$$, 'too_many_messages', 'sixth message in a day from one email is refused');
+select t.expect_error($$select count(*) from public.enquiries$$, 'permission denied', 'guests cannot read messages');
+reset role;
+select t.ok((select topic = 'private-dining' and email = 'kunle@example.com' and b.slug = 'abuja' from public.enquiries e join public.branches b on b.id = e.branch_id where e.name = 'Kunle Bello'),
+  'enquiry stored with its topic and kitchen');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+select t.ok((select count(*) = 0 from public.enquiries), 'staff cannot read messages');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', false);
+select t.ok((select count(*) >= 6 from public.enquiries), 'admin reads messages');
+update public.enquiries set is_read = true, handled_by = auth.uid() where name = 'Kunle Bello';
+reset role;
+select t.ok((select is_read from public.enquiries where name = 'Kunle Bello'), 'admin marks a message handled');
+
 \echo '--- ALL CHECKS PASSED'
