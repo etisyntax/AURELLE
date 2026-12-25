@@ -307,4 +307,25 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1
 select t.ok((select (public.admin_overview() ->> 'total_orders')::int = 2), 'admin overview counts orders');
 reset role;
 
+
+-- ===================================================================
+\echo '--- Branches'
+-- ===================================================================
+update public.restaurant_settings_private set covers_per_slot = 10;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+select t.ok((select count(*) = 1 from public.create_reservation((select v::date from t.ctx where k='date'), '14:00', 10,
+  'Lagos Party', 'l@p.com', '08011112222', 'none', null, null, gen_random_uuid(), 'lagos')), 'Lagos 14:00 filled with 10 guests');
+select t.ok((select not available from public.get_available_slots((select v::date from t.ctx where k='date'), 2, 'lagos') where slot_time = '14:00'),
+  'Lagos 14:00 shows full');
+select t.ok((select available from public.get_available_slots((select v::date from t.ctx where k='date'), 2, 'abuja') where slot_time = '14:00'),
+  'Abuja 14:00 still free: each branch has its own tables');
+select t.ok((select count(*) = 1 from public.create_reservation((select v::date from t.ctx where k='date'), '14:00', 2,
+  'Abuja Pair', 'a@p.com', '08011112222', 'none', null, null, gen_random_uuid(), 'abuja')), 'Abuja booking at same time succeeds');
+select t.expect_error($$select * from public.create_reservation((select v::date from t.ctx where k='date'), '14:00', 2,
+  'X Y', 'x@y.com', '08011112222', 'none', null, null, gen_random_uuid(), 'kano')$$, 'branch_not_found', 'unknown branch rejected');
+reset role;
+select t.ok((select count(*) = 0 from public.reservations where branch_id is null), 'every booking has a branch');
+select t.ok((select (public.get_reservation_by_token((select v from t.ctx where k='r1_token')) ->> 'branch_city') is not null), 'tracking shows the branch city');
+
 \echo '--- ALL CHECKS PASSED'

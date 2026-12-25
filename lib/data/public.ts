@@ -91,6 +91,44 @@ export async function getSignatureDishes(slugs: string[]): Promise<MenuItem[]> {
   } catch (e) { logOnce("signature dishes", e); return []; }
 }
 
+export type BookingSettings = {
+  lead_minutes: number; window_days: number; max_party: number;
+  large_party: number; deposit_large_kobo: number; deposit_private_kobo: number;
+};
+const FALLBACK_SETTINGS: BookingSettings = {
+  lead_minutes: 60, window_days: 60, max_party: 12, large_party: 8,
+  deposit_large_kobo: 2000000, deposit_private_kobo: 5000000,
+};
+
+/** The public booking rules (lead time, party limits, deposit amounts). */
+export async function getBookingSettings(): Promise<BookingSettings> {
+  try {
+    const { data, error } = await supabasePublic()
+      .from("restaurant_settings")
+      .select("reservation_lead_minutes, booking_window_days, max_online_party_size, large_party_threshold, deposit_large_party_kobo, deposit_private_dining_kobo")
+      .eq("id", 1).single();
+    if (error) throw error;
+    return {
+      lead_minutes: data.reservation_lead_minutes, window_days: data.booking_window_days,
+      max_party: data.max_online_party_size, large_party: data.large_party_threshold,
+      deposit_large_kobo: data.deposit_large_party_kobo, deposit_private_kobo: data.deposit_private_dining_kobo,
+    };
+  } catch (e) { logOnce("booking settings", e); return FALLBACK_SETTINGS; }
+}
+
+export type BookableExperience = { slug: string; title: string; requires_deposit: boolean };
+
+/** Experiences a guest can book straight from the reservations page. */
+export async function getBookableExperiences(): Promise<BookableExperience[]> {
+  try {
+    const { data, error } = await supabasePublic()
+      .from("experiences").select("slug, title, requires_deposit, cta")
+      .eq("is_published", true).eq("cta", "reserve").order("sort_order");
+    if (error) throw error;
+    return (data ?? []).map(({ slug, title, requires_deposit }) => ({ slug, title, requires_deposit }));
+  } catch (e) { logOnce("experiences", e); return []; }
+}
+
 /** How many dishes the menu has, for the "Full menu" button. */
 export async function getMenuCount(): Promise<number> {
   try {

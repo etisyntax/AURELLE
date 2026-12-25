@@ -22,6 +22,8 @@ const MESSAGES: Record<string, string> = {
   invalid_name: "Please enter your full name.",
   invalid_email: "Please enter a valid email address.",
   invalid_phone: "Please enter a valid phone number.",
+  branch_not_found: "Please choose one of our branches.",
+  requests_too_long: "Please keep special requests under 1,000 characters.",
 };
 
 export function friendlyError(raw: string | undefined | null) {
