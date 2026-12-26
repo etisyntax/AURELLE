@@ -33,9 +33,9 @@ const FALLBACK_REVIEWS: Review[] = [
 
 const FALLBACK_HOURS: OpeningHours[] = [
   { weekday: 0, opens_at: "13:00", closes_at: "21:00", is_closed: false },
-  ...[1, 2, 3, 4].map((d) => ({ weekday: d, opens_at: "12:00", closes_at: "22:00", is_closed: false })),
-  { weekday: 5, opens_at: "12:00", closes_at: "23:00", is_closed: false },
-  { weekday: 6, opens_at: "12:00", closes_at: "23:00", is_closed: false },
+  ...[1, 2, 3, 4].map((d) => ({ weekday: d, opens_at: "08:00", closes_at: "22:00", is_closed: false })),
+  { weekday: 5, opens_at: "08:00", closes_at: "23:00", is_closed: false },
+  { weekday: 6, opens_at: "08:00", closes_at: "23:00", is_closed: false },
 ];
 
 function logOnce(where: string, error: unknown) {
