@@ -11,8 +11,9 @@ The website and operations platform for AURÉLLE, a premium restaurant with kitc
 ## What it does
 
 **Guests**
-- Book a table at any of the three restaurants, with live free times per kitchen, deposits for large groups, a booking reference, tracking link and calendar file
-- Order for delivery or pickup: delivery areas and fees per kitchen, prices always read from the database, sold-out dishes greyed out per kitchen
+- Book a table at any of the three restaurants, with live free times per kitchen, a booking reference, tracking link and calendar file
+- Browse 100 dishes and drinks, each with a photo
+- Order for delivery or pickup, paying on delivery or at pickup: delivery areas and fees per kitchen, prices always read from the database, sold-out dishes greyed out per kitchen
 - An account with upcoming bookings, live order progress, "Order again", saved details, and cancelling within the rules; earlier guest bookings join the account once the email is confirmed
 - Experiences and private dining, a contact form, privacy notice and terms
 
@@ -24,17 +25,23 @@ The website and operations platform for AURÉLLE, a premium restaurant with kitc
 **Admin**
 - Takings with comparisons to the previous period, best sellers, a breakdown by kitchen, and every order listed like a bank statement (by day or month, filter and sort)
 - Statement download for any period as Excel (CSV) or PDF
-- Team invites by email with a role and kitchen, role changes and removal
+- Team: add staff by email address with a role and kitchen, change roles and remove people
 - Menu prices, signature dishes and taking dishes off the menu
 - A messages inbox for contact and event enquiries
 
-| Ordering | Booking |
+| Menu | Booking |
 | --- | --- |
-| ![Order online](docs/screenshots/order.jpg) | ![Book a table](docs/screenshots/reservations.jpg) |
+| ![The menu, Nigerian dishes](docs/screenshots/menu.jpg) | ![Book a table](docs/screenshots/reservations.jpg) |
 
 | Kitchen orders board | Admin takings |
 | --- | --- |
 | ![Staff orders board](docs/screenshots/staff-orders.jpg) | ![Admin takings](docs/screenshots/admin-takings.jpg) |
+
+The staff and admin screens show sample data.
+
+## Still to come
+
+- Online card payment and deposits (Paystack). Until then, groups that need a deposit are sent to the restaurant to book.
 
 ## Stack
 
@@ -42,12 +49,16 @@ Next.js 15 (App Router, server actions) · TypeScript · Tailwind CSS 4 · Supab
 
 ## How it stays safe
 
-- Row Level Security on every table. Guests see only their own records, staff only their own kitchen, admins everything. Roles come only from an admin invite after the email is confirmed; nobody can promote themselves.
+- Row Level Security on every table. Guests see only their own records, staff only their own kitchen, admins everything. Only an admin can give someone a staff or admin role, by invite or by changing their role, and nobody can change their own.
 - Prices, totals and statuses are set in the database, never trusted from the browser. Order and booking steps are enforced by triggers, so a status can't skip ahead.
 - Every order and booking carries a one-time key, so a double tap or a retry never creates a duplicate.
 - Server-only code (secret key, admin client) is kept apart from browser code with `server-only`.
 - Contact messages go through one checked function with a per-email daily limit and a spam trap.
 - 125 database behaviour tests run every role against the real migrations.
+
+## Credits
+
+Photographs are from [Unsplash](https://unsplash.com), used under the Unsplash licence.
 
 ## Getting started
 
