@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { clsx } from "clsx";
-import { Phone, ChevronDown } from "lucide-react";
+import { CallButton } from "@/components/dash/CallButton";
+import { ChevronDown } from "lucide-react";
 import { formatSlot } from "@/lib/time";
 import { formatNaira } from "@/lib/money";
 import type { StaffBooking } from "@/lib/data/staff";
@@ -109,10 +110,7 @@ function BookingRow({ b: fromServer, showBranch }: { b: StaffBooking; showBranch
 
         <div className="flex shrink-0 items-center gap-2">
           <span className={clsx("mr-auto text-xs sm:mr-2", b.status === "pending" ? "text-gold" : "text-ivory/55")}>{STATUS[b.status]}</span>
-          <a href={`tel:${b.phone.replace(/\s/g, "")}`} aria-label={`Call ${b.name}`}
-            className="press grid h-12 w-12 place-items-center border border-ivory/15 text-ivory/80 hover:border-gold hover:text-gold">
-            <Phone size={16} strokeWidth={1.5} aria-hidden />
-          </a>
+          <CallButton name={b.name} phone={b.phone} />
           {b.status === "pending" && (
             <button type="button" disabled={busy} onClick={() => run(() => advanceBooking(b.id, "pending"), { to: "confirmed" })}
               className="btn-gold h-10 px-5 disabled:opacity-60">Confirm</button>

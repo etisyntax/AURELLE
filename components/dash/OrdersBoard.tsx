@@ -2,7 +2,8 @@
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { clsx } from "clsx";
-import { Bell, BellOff, Phone, ChevronDown } from "lucide-react";
+import { CallButton } from "@/components/dash/CallButton";
+import { Bell, BellOff, ChevronDown } from "lucide-react";
 import { formatNaira } from "@/lib/money";
 import type { StaffOrder } from "@/lib/data/staff";
 import { advanceOrder, cancelOrder, type StaffResult } from "@/app/actions/staff";
@@ -262,10 +263,7 @@ function Ticket({ o, mins, showBranch, ctl }: { o: StaffOrder; mins: number | nu
               {label}
             </button>
           )}
-          <a href={`tel:${o.phone.replace(/\s/g, "")}`} aria-label={`Call ${o.customer_name}`}
-            className="press grid h-12 w-12 shrink-0 place-items-center border border-ivory/15 text-ivory/80 hover:border-gold hover:text-gold">
-            <Phone size={16} strokeWidth={1.5} aria-hidden />
-          </a>
+          <CallButton name={o.customer_name} phone={o.phone} />
           <button type="button" onClick={() => setCancelling(true)} className="press min-h-12 shrink-0 px-2 text-xs text-ivory/50 hover:text-ivory">Cancel</button>
         </div>
       )}
