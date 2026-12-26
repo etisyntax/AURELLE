@@ -18,12 +18,13 @@ export function TeamManager({ members, invites, branches, siteUrl, meId }: { mem
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const run = (fn: () => Promise<AdminResult>, okText?: string) => {
+  const run = (fn: () => Promise<AdminResult>, okText?: string | ((res: { joined?: boolean }) => string)) => {
     if (busy) return;
     setMsg(null);
     start(async () => {
       const res = await fn();
-      setMsg(res.ok ? (okText ? { ok: true, text: okText } : null) : { ok: false, text: res.error });
+      const text = res.ok && typeof okText === "function" ? okText(res) : okText;
+      setMsg(res.ok ? (text ? { ok: true, text: text as string } : null) : { ok: false, text: res.error });
     });
   };
 
@@ -34,7 +35,9 @@ export function TeamManager({ members, invites, branches, siteUrl, meId }: { mem
       const res = await inviteStaff({ email: to, role, branch: role === "admin" ? "" : branch });
       if (res.ok) setEmail("");
       return res;
-    }, `Invite saved for ${to}. Send them the sign-up link below.`);
+    }, (res) => res.joined
+      ? `${to} already has an account, so they're on the team now. Ask them to refresh or sign in.`
+      : `Invite saved for ${to}. Send them the sign-up link below.`);
   };
 
   const signUpLink = `${siteUrl}/register?next=%2Fstaff`;

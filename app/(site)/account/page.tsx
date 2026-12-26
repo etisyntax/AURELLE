@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/guards";
+import { homeFor } from "@/lib/auth/roles";
 import { getMyBookings, getMyOrders } from "@/lib/data/account";
 import { supabaseServer } from "@/lib/supabase/server";
 import { lagosNow } from "@/lib/hours";
@@ -12,6 +14,9 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const profile = await requireRole(["customer", "staff", "admin"], "/account");
+  // The Account link is the same for everyone, so team members are sent on to
+  // their own screens: staff to the kitchen, admins to the dashboard.
+  if (profile.role !== "customer") redirect(homeFor(profile.role));
   const db = await supabaseServer();
   const [bookings, orders, { data: extra }] = await Promise.all([
     getMyBookings(profile.id),

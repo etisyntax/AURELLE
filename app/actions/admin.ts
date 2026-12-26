@@ -8,7 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 // Admin actions. Each checks the role here, and the database checks it again
 // (admin-only functions and RLS), so nobody else can run them.
 
-export type AdminResult = { ok: true } | { ok: false; error: string };
+export type AdminResult = { ok: true; joined?: boolean } | { ok: false; error: string };
 
 async function adminOnly() {
   const profile = await getProfile();
@@ -39,10 +39,12 @@ export async function inviteStaff(input: { email: string; role: string; branch: 
   const parsed = inviteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const db = await supabaseServer();
-  const { error } = await db.rpc("admin_invite_staff", { p_email: parsed.data.email, p_role: parsed.data.role, p_branch: parsed.data.branch || null });
+  const { data: inviteId, error } = await db.rpc("admin_invite_staff", { p_email: parsed.data.email, p_role: parsed.data.role, p_branch: parsed.data.branch || null });
   if (error) return failure(error.message);
   revalidatePath("/admin/team");
-  return { ok: true };
+  // Someone who already has an account joins at once, with no link to send them.
+  const { data: invite } = await db.from("staff_invites").select("accepted_at").eq("id", inviteId).maybeSingle();
+  return { ok: true, joined: !!invite?.accepted_at };
 }
 
 export async function revokeInvite(id: string): Promise<AdminResult> {
