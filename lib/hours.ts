@@ -10,7 +10,7 @@ const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** How far ahead a table must be booked, matching restaurant_settings.reservation_lead_minutes. */
-export const RESERVATION_LEAD_MIN = 90;
+export const RESERVATION_LEAD_MIN = 60;
 /** Last seating is this long before closing. */
 export const LAST_SEATING_BEFORE_CLOSE_MIN = 90;
 
