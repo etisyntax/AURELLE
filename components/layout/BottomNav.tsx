@@ -19,7 +19,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Quick links"
-      className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory/15 bg-midnight/95 p-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.5)] md:hidden"
+      className="bottom-nav fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-ivory/15 bg-midnight/95 p-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.5)] md:hidden"
       style={{ bottom: "max(16px, env(safe-area-inset-bottom))" }}
     >
       {ITEMS.map(({ href, label, Icon, match }) => {

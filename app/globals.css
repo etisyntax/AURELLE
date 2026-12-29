@@ -150,6 +150,10 @@
 .rise { animation: rise 700ms var(--ease-out-strong) both; }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } }
 .sheet-up { animation: sheet-up .45s var(--ease-editorial) both; }
+
+/* The phone bar steps aside while any full sheet is open (menu, find a table, a
+   dish), so it never covers the button at the bottom of the sheet. */
+body:has([aria-modal="true"]) .bottom-nav { visibility: hidden; }
 /* Bottom sheet on phones: slides up by its own height, iOS-like curve */
 @keyframes sheet-in { from { transform: translateY(100%); } }
 .sheet-in { animation: sheet-in 320ms cubic-bezier(.32,.72,0,1) both; }
