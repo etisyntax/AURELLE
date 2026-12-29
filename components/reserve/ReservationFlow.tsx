@@ -28,8 +28,9 @@ const SHORT_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const fieldBox = "mt-1.5 w-full border-b border-ivory/25 bg-transparent py-3 text-base text-ivory placeholder:text-ivory/40 focus:border-gold focus:outline-none";
 
 const waLink = (b: Branch, line: string) => `https://wa.me/${b.phone.replace(/\D/g, "")}?text=${encodeURIComponent(line)}`;
+// Empty until the date is known: formatting a missing date throws and takes the page down.
 const longDate = (iso: string) =>
-  new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  !iso ? "" : new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 export function ReservationFlow({ branches, hours, settings, experiences, initial }: Props) {
   const pathname = usePathname();
@@ -253,7 +254,7 @@ export function ReservationFlow({ branches, hours, settings, experiences, initia
         </div>
 
         {/* Details */}
-        {time && (
+        {time && date && (
           <div ref={detailsRef} className="mt-14 scroll-mt-6 border-t border-ivory/15 pt-10">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="font-display text-[32px] font-light leading-tight md:text-[40px]">Your details</h2>
