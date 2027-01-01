@@ -1,5 +1,7 @@
 import { Hero } from "@/components/home/Hero";
+import { FILM_DISH_SLUGS } from "@/lib/film-dishes";
 import { Cities, MenuCard, Kitchen, HOME_DISH_SLUGS } from "@/components/home/Sections";
+import { KitchenDay } from "@/components/home/KitchenDay";
 import { Experiences } from "@/components/home/Experiences";
 import { Reviews } from "@/components/home/Reviews";
 import { getBranches, getMenuCount, getOpeningHours, getReviews, getSignatureDishes } from "@/lib/data/public";
@@ -10,15 +12,16 @@ import { getBranches, getMenuCount, getOpeningHours, getReviews, getSignatureDis
 export const revalidate = 300;
 
 export default async function HomePage() {
-  const [branches, reviews, hours, dishes, total] = await Promise.all([
-    getBranches(), getReviews(), getOpeningHours(), getSignatureDishes(HOME_DISH_SLUGS), getMenuCount(),
+  const [branches, reviews, hours, dishes, filmDishes, total] = await Promise.all([
+    getBranches(), getReviews(), getOpeningHours(), getSignatureDishes(HOME_DISH_SLUGS), getSignatureDishes(FILM_DISH_SLUGS), getMenuCount(),
   ]);
   return (
     <>
-      <Hero branches={branches} hours={hours} />
+      <Hero branches={branches} hours={hours} dishes={filmDishes} />
       <main>
         <Cities branches={branches} hours={hours} />
         {dishes.length > 0 && <MenuCard dishes={dishes} total={total} />}
+        <KitchenDay />
         <Kitchen />
         <Experiences />
         <Reviews reviews={reviews} />

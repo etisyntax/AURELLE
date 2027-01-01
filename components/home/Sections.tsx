@@ -3,6 +3,7 @@ import { Picture } from "@/components/editorial/Picture";
 import { CHEF_PHOTO, CITY_PHOTOS } from "@/lib/photos";
 import { BranchStatus } from "@/components/home/OpenStatus";
 import { whatsappLink } from "@/components/home/Hero";
+import { MenuCardView } from "@/components/home/MenuCardView";
 import { formatNaira } from "@/lib/money";
 import type { Branch, MenuItem } from "@/lib/data/public";
 import type { HoursRow } from "@/lib/hours";
@@ -59,7 +60,7 @@ export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRo
 const SHORT: Record<string, { name?: string; note: string }> = {
   "truffle-cream-soup": { note: "Wild mushroom, parmesan crisp" },
   "suya-beef-carpaccio": { note: "Yaji spice, pickled shallot" },
-  "aurelle-signature-jollof": { name: "Signature Jollof", note: "Wood smoked, sweet plantain" },
+  "aurelle-signature-jollof": { name: "Signature Jollof", note: "Wood smoked, grilled chicken" },
   "grilled-tiger-prawns": { note: "Garlic butter, charred lime" },
   "grilled-ribeye-steak": { name: "Aged Ribeye", note: "Bone marrow butter, peppercorn jus" },
   "chocolate-fondant": { note: "Molten centre, vanilla cream" },
@@ -67,44 +68,10 @@ const SHORT: Record<string, { name?: string; note: string }> = {
 export const HOME_DISH_SLUGS = Object.keys(SHORT);
 
 export function MenuCard({ dishes, total }: { dishes: MenuItem[]; total: number }) {
-  const jollof = dishes.find((d) => d.slug === "aurelle-signature-jollof");
-  return (
-    <section id="menu" className="scroll-mt-6 bg-ivory py-20 text-brown md:py-[140px]">
-      <div className="wrap grid items-center gap-12 md:grid-cols-12 md:gap-6">
-        <figure className="md:col-span-6">
-          <Picture
-            src={jollof?.image_path} alt={jollof?.image_alt ?? "AURÉLLE Signature Jollof"} label="Signature Jollof photograph"
-            tone="light" className="aspect-[4/5] text-[#6b5a4e]" sizes="(min-width: 860px) 45vw, 100vw"
-          />
-          <figcaption className="mt-3.5 text-[11px] tracking-[0.14em] text-[#6b5a4e]">
-            <span className="text-[#8a6a35]">ABOVE</span>&nbsp;&nbsp;Signature Jollof, smoked over wood
-          </figcaption>
-        </figure>
-        <div className="md:col-span-5 md:col-start-8">
-          <p className="eyebrow tracking-[0.3em] text-[#8a6a35]">From the menu</p>
-          <h2 className={`${h2} mt-4 text-[40px] leading-none text-midnight md:text-[64px]`}>Tonight, in <em>short</em>.</h2>
-          <ul className="mt-11">
-            {dishes.map((d) => (
-              <li key={d.id} className={`border-t border-brown/[0.14] py-4 ${d.is_available ? "" : "opacity-55"}`}>
-                <div className="flex items-baseline gap-3">
-                  <span className="font-display text-[22px] text-midnight md:text-[25px]">{SHORT[d.slug]?.name ?? d.name}</span>
-                  <span className="dots" aria-hidden />
-                  <span className="text-[15px] font-medium tabular-nums">{formatNaira(d.price_kobo)}</span>
-                </div>
-                <p className="mt-0.5 text-[13px] text-[#6b5a4e]">
-                  {d.is_available ? SHORT[d.slug]?.note ?? d.description : "Unavailable today"}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-9 flex flex-wrap items-center gap-7">
-            <Link href="/menu" className="btn-dark">{total ? `Full menu, ${total} dishes` : "Full menu"}</Link>
-            <Link href="/order" className="lnk eyebrow pb-[5px] text-midnight">Order for delivery</Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  return <MenuCardView total={total} dishes={dishes.map((d) => ({
+    id: d.id, name: SHORT[d.slug]?.name ?? d.name, note: d.is_available ? SHORT[d.slug]?.note ?? d.description : "Unavailable today",
+    price: formatNaira(d.price_kobo), available: d.is_available, photo: d.image_path, alt: d.image_alt ?? d.name,
+  }))} first={Math.max(0, dishes.findIndex((d) => d.slug === "aurelle-signature-jollof"))} />;
 }
 
 export function Kitchen() {
@@ -115,7 +82,7 @@ export function Kitchen() {
         <div className="md:col-span-7 md:col-start-6">
           <p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p>
           <p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p>
-          <p className="mt-7 max-w-[460px] text-taupe">Produce comes from Nigerian markets each morning. Technique is classical; the flavour is home.</p>
+          <p className="mt-7 max-w-[460px] text-taupe">The technique is classical. The flavour is home.</p>
         </div>
       </div>
     </section>

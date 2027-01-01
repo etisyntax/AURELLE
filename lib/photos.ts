@@ -3,6 +3,13 @@
 const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}`;
 
 export const HERO_PHOTO = unsplash("1765021097487-6da56c1ce412");
+/** The homepage film (the jollof plate is our own file, public/film/jollof.webp). */
+export const FILM_PHOTOS = {
+  room: HERO_PHOTO,
+  ribeye: unsplash("1600891964092-4316c288032e"),
+  prawns: unsplash("1559742811-822873691df8"),
+  drink: unsplash("1638884904408-fbc6ab0c200f"),
+};
 export const CHEF_PHOTO = unsplash("1621494268492-d01b98eba7e4");
 
 export const CITY_PHOTOS: Record<string, string> = {

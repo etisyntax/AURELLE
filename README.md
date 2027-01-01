@@ -58,7 +58,7 @@ Next.js 15 (App Router, server actions) · TypeScript · Tailwind CSS 4 · Supab
 
 ## Credits
 
-Photographs are from [Unsplash](https://unsplash.com), used under the Unsplash licence.
+Photographs are from [Unsplash](https://unsplash.com), used under the Unsplash licence. The homepage film (`lib/film.ts`) is drawn with WebGL 2 and no library; its own pictures are in `public/film/`.
 
 ## Getting started
 
