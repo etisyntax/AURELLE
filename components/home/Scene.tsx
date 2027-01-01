@@ -3,10 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const ease = (t: number) => t * t * (3 - 2 * t);
+/** 0 before a, 1 after b, eased in between. */
+const ramp = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// A homepage section that arrives the way the dishes do in the film: the screen stays
-// still, and as the guest scrolls, steam climbs and leaves the next section behind it.
+// A homepage section that arrives in place: the screen stays still, and as the guest
+// scrolls, the section before it dims away and this one rises into view. The steam is
+// kept for the food, in the film above. Scrolling back plays it backwards.
 //
 //   box    a tall track that starts one screen early, on top of the section before it
 //   track  holds still at the end, while the next section arrives over it
@@ -19,11 +21,11 @@ export function Scene({ id, last, children }: { id: string; last?: boolean; chil
   const box = useRef<HTMLDivElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
-  const steam = useRef<HTMLDivElement>(null);
+  const dark = useRef<HTMLDivElement>(null);
 
   useIsoLayoutEffect(() => {
-    const el = box.current, content = view.current, mark = el?.querySelector<HTMLElement>(".scene-mark"), cloud = steam.current;
-    if (!el || !content || !mark || !cloud || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = box.current, content = view.current, mark = el?.querySelector<HTMLElement>(".scene-mark"), veil = dark.current;
+    if (!el || !content || !mark || !veil || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     document.documentElement.classList.add("scenes");
 
     const measure = () => el.style.setProperty("--content", `${content.offsetHeight}px`);
@@ -38,19 +40,14 @@ export function Scene({ id, last, children }: { id: string; last?: boolean; chil
       const p = Math.round(t * 1000) / 1000;
       if (p === shown) return;
       shown = p;
-      const vh = innerHeight, edge = vh * (1.02 - 1.42 * ease(p));
-      const mask = p === 1 ? "" : `linear-gradient(to bottom, transparent ${edge.toFixed(0)}px, #000 ${(edge + vh * 0.34).toFixed(0)}px)`;
-      content.style.opacity = p === 0 ? "0" : "";
+      // The old section is gone before the new one is readable, so words never sit on words.
+      const on = p > 0 && p < 1, seen = ramp(0.34, 0.94, p);
+      veil.style.opacity = on ? ramp(0, 0.44, p).toFixed(3) : "0";
+      content.style.opacity = seen === 1 ? "" : seen.toFixed(3);
       content.style.pointerEvents = p < 0.6 ? "none" : "";
-      content.style.maskImage = mask;
-      content.style.webkitMaskImage = mask;
-      const on = p > 0 && p < 1;
-      cloud.style.visibility = on ? "visible" : "hidden";
-      if (on) {
-        const cloudY = edge + vh * 0.14 - cloud.offsetHeight * 0.5;
-        (cloud.firstElementChild as HTMLElement).style.transform = `translate3d(${(-12 + p * 9).toFixed(2)}%, ${cloudY.toFixed(1)}px, 0) scale(${(1.04 + p * 0.14).toFixed(3)})`;
-        cloud.style.opacity = Math.min(1, p * 6, (1 - p) * 6).toFixed(3);
-      }
+      // Only what is inside the section moves; its background stays put.
+      const inside = content.firstElementChild?.firstElementChild as HTMLElement | null;
+      if (inside) inside.style.transform = seen === 1 ? "" : `translate3d(0, ${((1 - seen) * innerHeight * 0.11).toFixed(1)}px, 0)`;
     };
     const ask = () => { frame ||= requestAnimationFrame(draw); };
     // Tabbing into a section that has not arrived yet brings it in.
@@ -71,8 +68,8 @@ export function Scene({ id, last, children }: { id: string; last?: boolean; chil
       <span id={id} className="scene-mark" aria-hidden />
       <div className="scene-track">
         <div ref={pin} className="scene-pin">
+          <div ref={dark} className="scene-veil" aria-hidden />
           <div ref={view} className="scene-view">{children}</div>
-          <div ref={steam} className="scene-steam" aria-hidden><div /></div>
         </div>
       </div>
     </div>

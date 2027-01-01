@@ -12,7 +12,7 @@ export function HomeBar({ children }: { children: ReactNode }) {
     const next = document.getElementById("menu") ?? document.getElementById("story");
     if (!next) return;
     let frame = 0;
-    const check = () => { frame = 0; setSolid(next.getBoundingClientRect().top < innerHeight * 0.14); };
+    const check = () => { frame = 0; setSolid(next.getBoundingClientRect().top < innerHeight * 0.45); };
     const ask = () => { frame ||= requestAnimationFrame(check); };
     check();
     addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
