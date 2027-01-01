@@ -18,25 +18,28 @@ export function CitySwitcher({ cities, hours }: { cities: City[]; hours: HoursRo
   const go = (i: number, focus = false) => { const k = (i + n) % n; setActive(k); if (focus) tabs.current[k]?.focus(); };
 
   return (
-    <div className="mt-10 md:mt-14">
-      <div role="tablist" aria-label="Choose a city" className="wrap flex gap-7 md:gap-12">
-        {cities.map((c, i) => (
-          <button
-            key={c.slug} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`city-tab-${c.slug}`}
-            aria-selected={i === active} aria-controls={`city-${c.slug}`} tabIndex={i === active ? 0 : -1} onClick={() => go(i)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1, true); }
-              if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1, true); }
-            }}
-            className={`relative min-h-12 whitespace-nowrap pb-3 font-display text-[23px] transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300 md:text-[30px] ${i === active ? "text-ivory after:scale-x-100" : "text-taupe after:scale-x-0 hover:text-ivory"}`}
-          >
-            {c.city}
-          </button>
-        ))}
+    <div className="relative min-h-[max(100vh,600px)]">
+      <div className="wrap pointer-events-none absolute inset-x-0 top-[104px] z-20 md:top-[108px] lg:flex lg:items-end lg:justify-between">
+        <h2 className="text-balance font-display text-[38px] font-light leading-none md:text-[clamp(44px,4vw,60px)]">Three rooms, <em>one</em> kitchen.</h2>
+        <div role="tablist" aria-label="Choose a city" className="pointer-events-auto mt-5 flex gap-7 md:gap-11 lg:mt-0">
+          {cities.map((c, i) => (
+            <button
+              key={c.slug} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`city-tab-${c.slug}`}
+              aria-selected={i === active} aria-controls={`city-${c.slug}`} tabIndex={i === active ? 0 : -1} onClick={() => go(i)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1, true); }
+                if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1, true); }
+              }}
+              className={`relative min-h-12 whitespace-nowrap pb-3 font-display text-[23px] transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300 md:text-[30px] ${i === active ? "text-ivory after:scale-x-100" : "text-ivory/65 after:scale-x-0 hover:text-ivory"}`}
+            >
+              {c.city}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div
-        className="relative grid h-[min(640px,76svh)] overflow-hidden bg-[#1b1511] md:h-[max(520px,min(82svh,820px))]"
+        className="absolute inset-0 grid overflow-hidden bg-[#1b1511]"
         onTouchStart={(e) => { touch.current = [e.touches[0].clientX, e.touches[0].clientY]; }}
         onTouchEnd={(e) => {
           if (!touch.current) return;
@@ -55,8 +58,8 @@ export function CitySwitcher({ cities, hours }: { cities: City[]; hours: HoursRo
               <div className={`absolute inset-0 transition-transform duration-[1400ms] ease-out motion-reduce:transform-none ${on ? "scale-100" : "scale-[1.06]"}`}>
                 <Picture src={c.photo} alt={`The AURÉLLE ${c.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="100vw" />
               </div>
-              <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,0)_30%,rgba(16,16,16,.62)_66%,rgba(16,16,16,.94)_100%)]" />
-              <div className="wrap relative w-full pb-8 md:flex md:items-end md:justify-between md:gap-10 md:pb-12">
+              <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,.84)_0%,rgba(16,16,16,.58)_24%,rgba(16,16,16,.06)_46%,rgba(16,16,16,.5)_70%,rgba(16,16,16,.92)_100%)]" />
+              <div className="wrap relative w-full pb-[calc(100lvh-100svh+108px)] md:flex md:items-end md:justify-between md:gap-10 md:pb-11">
                 <div>
                   {c.mood && <p className="text-sm text-ivory/80">{c.mood}</p>}
                   <h3 className="mt-1.5 font-display text-[54px] font-light leading-[.95] md:text-[clamp(72px,7.4vw,112px)]">{c.city}</h3>

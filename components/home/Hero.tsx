@@ -1,29 +1,19 @@
 import Link from "next/link";
+import { HomeBar } from "@/components/layout/HomeBar";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Picture } from "@/components/editorial/Picture";
 import { BookingBar } from "@/components/home/BookingBar";
-import { StatusStrip } from "@/components/home/OpenStatus";
 import { Film } from "@/components/home/Film";
 import { FILM_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import type { Branch, MenuItem } from "@/lib/data/public";
 import type { HoursRow } from "@/lib/hours";
 
 export function Hero({ branches, hours, dishes }: { branches: Branch[]; hours: HoursRow[]; dishes: MenuItem[] }) {
-  const lagos = branches[0];
   return (
     <>
-      <div className="wrap flex min-h-10 items-center justify-center gap-4 border-b border-ivory/[0.08] text-[11px] text-taupe md:justify-between md:text-xs">
-        <StatusStrip hours={hours} />
-        {lagos && (
-          <a href={whatsappLink(lagos)} target="_blank" rel="noopener noreferrer" className="lnk hidden pb-0.5 md:inline">
-            Reserve on WhatsApp
-          </a>
-        )}
-      </div>
-
+      <HomeBar><SiteHeader variant="hero" /></HomeBar>
       <Film
         photos={FILM_PHOTOS} dishes={dishes}
-        header={<SiteHeader variant="hero" />}
         poster={<Picture src={HERO_PHOTO} alt="The AURÉLLE dining room at night" label="Hero photograph: the dining room at night" priority className="!absolute inset-0" />}
         opening={
           <>

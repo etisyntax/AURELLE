@@ -19,7 +19,7 @@ export function Experiences() {
   const [active, setActive] = useState(0);
   const current = EXPERIENCES[active];
   return (
-    <section id="experiences" className="scroll-mt-6 bg-brown py-20 md:py-[140px]">
+    <section className="bg-brown pb-32 pt-28 md:pb-20 md:pt-[116px]">
       <div className="wrap grid items-start gap-8 md:grid-cols-12 md:gap-6">
         <div className="md:col-span-6">
           <h2 className="text-balance font-display text-[40px] font-light leading-none md:text-[72px]">An evening for every <em>occasion</em>.</h2>
@@ -40,7 +40,7 @@ export function Experiences() {
             ))}
           </ul>
         </div>
-        <div className="sticky top-10 hidden md:col-span-5 md:col-start-8 md:block">
+        <div className="sticky top-28 hidden md:col-span-5 md:col-start-8 md:block">
           <Picture src={EXPERIENCE_PHOTOS[current.slug]} alt={`${current.title} at AURÉLLE`} label="Experience photograph" tone="brown" className="aspect-[4/5]" sizes="35vw" />
           <p className="mt-[22px] font-display text-[32px] leading-[1.1]">{current.title}</p>
           <p className="mt-1.5 text-[#cfc4b5]">{current.line}</p>

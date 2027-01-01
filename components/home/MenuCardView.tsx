@@ -13,7 +13,7 @@ export function MenuCardView({ dishes, total, first }: { dishes: Dish[]; total: 
   const [seen, setSeen] = useState<number[]>([first]);
   const show = (i: number) => { setActive(i); setSeen((s) => (s.includes(i) ? s : [...s, i])); };
   return (
-    <section id="menu" className="scroll-mt-6 bg-ivory py-20 text-brown md:py-[140px]">
+    <section className="bg-ivory pb-32 pt-28 text-brown md:pb-20 md:pt-[116px]">
       <div className="wrap grid items-center gap-12 md:grid-cols-12 md:gap-6">
         <figure className="md:col-span-6">
           <div className="relative aspect-[4/5] overflow-hidden bg-[#e5dccd]">

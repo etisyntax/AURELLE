@@ -16,7 +16,7 @@ export function SiteHeader({ variant = "solid", active }: { variant?: "hero" | "
     <header
       className={clsx(
         "wrap relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-4",
-        variant === "hero" ? "pt-[34px] md:pt-12" : "border-b border-ivory/10 py-6 md:py-8",
+        variant === "hero" ? "home-bar-row" : "border-b border-ivory/10 py-6 md:py-8",
       )}
     >
       <nav aria-label="Main" className="eyebrow hidden gap-7 whitespace-nowrap lg:flex xl:gap-8">

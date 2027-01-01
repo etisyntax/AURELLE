@@ -10,7 +10,7 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
   const r = reviews[i];
   const pad = (x: number) => String(x).padStart(2, "0");
   return (
-    <section aria-roledescription="carousel" aria-label="Guest reviews" className="py-[88px] text-center md:py-40">
+    <section aria-roledescription="carousel" aria-label="Guest reviews" className="bg-midnight py-28 text-center">
       <div className="wrap">
         <p className="eyebrow tracking-[0.3em] text-gold">From our guests</p>
         <figure className="mx-auto mt-9 max-w-[960px]">

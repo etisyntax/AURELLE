@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { ramp, type FilmPhotos } from "@/lib/film";
 import { FILM_DISH_SLUGS } from "@/lib/film-dishes";
+import { SCENE } from "@/lib/scenes";
 import { formatNaira } from "@/lib/money";
 import type { MenuItem } from "@/lib/data/public";
 
@@ -30,8 +31,8 @@ const TIMES = [
   [0.895, 0.925, 2, 3],
 ];
 
-export function Film({ photos, dishes, opening, header, poster }: {
-  photos: FilmPhotos; dishes: MenuItem[]; opening: ReactNode; header: ReactNode; poster: ReactNode;
+export function Film({ photos, dishes, opening, poster }: {
+  photos: FilmPhotos; dishes: MenuItem[]; opening: ReactNode; poster: ReactNode;
 }) {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -45,7 +46,11 @@ export function Film({ photos, dishes, opening, header, poster }: {
     const shown: number[] = [];
     let stop = () => {}, cancelled = false;
 
-    const progress = () => Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight)));
+    // The film's last stretch of track belongs to the section that arrives over it.
+    const progress = () => {
+      const extra = document.documentElement.classList.contains("scenes") ? SCENE * cv.offsetHeight : 0;
+      return Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight - extra)));
+    };
     const place = (p: number) => captions.forEach((c, i) => {
       const [a, b, out, gone] = TIMES[i];
       const v = Number(((i ? ramp(a, b, p) : 1) * (1 - ramp(out, gone, p))).toFixed(3));
@@ -79,7 +84,6 @@ export function Film({ photos, dishes, opening, header, poster }: {
       <div className="film-stage">
         {poster}
         <canvas ref={canvas} aria-hidden className="film-canvas" />
-        <div className="absolute inset-x-0 top-0 z-20">{header}</div>
 
         <div data-cap className="film-opening">{opening}</div>
 

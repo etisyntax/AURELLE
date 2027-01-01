@@ -191,13 +191,34 @@ body:has([aria-modal="true"]) .bottom-nav { visibility: hidden; }
    Homepage film (components/home/Film.tsx).
    A tall section with one screen that stays put while the guest scrolls.
    --------------------------------------------------------------------------- */
+/* Sections that arrive through steam (components/home/Scene.tsx). Plain page flow until html.scenes is set. */
+:root { --scene: 90vh; --hold: 40vh; }
+.scene { position: relative; }
+.scene-mark { position: absolute; top: 0; }
+.scene-view { display: flex; flex-direction: column; min-height: 100vh; }
+.scene-view > section { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.scene-steam { display: none; }
+.scenes .scene { margin-top: calc(-100vh - var(--scene)); }
+/* Room to hold still while the next one arrives. A real block, because sticky ignores padding. */
+.scenes .scene:not([data-last])::after { content: ""; display: block; height: var(--scene); }
+.scenes .scene-mark { top: var(--scene); }
+.scenes .scene-track { position: sticky; top: calc(100vh - var(--content) - var(--scene) - var(--hold)); height: calc(var(--content) + var(--scene) + var(--hold)); }
+.scenes .scene-pin { position: sticky; top: 0; }
+.scenes .scene-steam { display: block; position: absolute; inset: 0 0 auto; height: 100vh; overflow: hidden; pointer-events: none; visibility: hidden; }
+.scene-steam > div { width: max(128%, 175vh); height: 100%; background: url(/film/steam.webp) center / 100% 100% no-repeat; will-change: transform; }
+
+.home-bar { position: fixed; inset: 0 0 auto; z-index: 40; border-bottom: 1px solid transparent; transition: background-color 300ms ease, border-color 300ms ease; }
+.home-bar[data-solid="true"] { background: var(--color-midnight); border-color: rgba(245,240,232,.1); }
+.home-bar-row { padding-block: 26px 14px; transition: padding 300ms ease; }
+.home-bar[data-solid="true"] .home-bar-row { padding-block: 13px; }
+@media (min-width: 860px) { .home-bar-row { padding-block: 38px 14px; } }
 .film { position: relative; height: 940vh; background: var(--color-midnight); }
 .film-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 /* An open menu or booking sheet lives inside the stage, so lift the stage over the page */
 .film-stage:has([aria-modal="true"]) { z-index: 50; }
 .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms ease; }
 .film[data-state="playing"] .film-canvas { opacity: 1; }
-.film-opening { position: absolute; inset: auto 0 0; padding-bottom: 14px; }
+.film-opening { position: absolute; inset: auto 0 0; }
 /* Without the film, the photograph needs its own shade behind the menu */
 .film:not([data-state="playing"]) .film-stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 220px; z-index: 1; background: linear-gradient(rgba(16,16,16,.88), rgba(16,16,16,.66) 45%, transparent); }
 .film:not([data-state="playing"]) .film-opening { background: linear-gradient(transparent, rgba(16,16,16,.55) 30%, rgba(16,16,16,.92)); padding-top: 120px; }
@@ -214,15 +235,19 @@ body:has([aria-modal="true"]) .bottom-nav { visibility: hidden; }
 /* Upright screens: captions sit low and centred, above the phone bar */
 @media (max-aspect-ratio: 9/10) {
   .film { height: 820vh; }
-  .film-opening { padding-bottom: calc(100lvh - 100svh + 78px); }
+  .film-opening { padding-bottom: calc(100lvh - 100svh + 40px); }
   .film-opening .rise h1 { font-size: clamp(44px, 12.6vw, 72px); }
   .film-cap, .film-cap[data-side] { top: auto; left: 22px; right: 22px; bottom: calc(100lvh - 100svh + 104px); width: auto; transform: none; text-align: center; }
   .film-title { font-size: clamp(40px, 11vw, 64px); }
   .film-line { margin-inline: auto; margin-top: 12px; }
 }
+.scenes .film { height: calc(940vh + var(--scene)); }
+@media (max-aspect-ratio: 9/10) { .scenes .film { height: calc(820vh + var(--scene)); } }
 /* No film: one screen, one photograph */
 .film[data-state="still"] { height: auto; }
 .film[data-state="still"] .film-stage { position: relative; }
+.scenes .film[data-state="still"] { height: calc(100vh + var(--scene)); }
+.scenes .film[data-state="still"] .film-stage { position: sticky; }
 .film[data-state="still"] .film-canvas { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .film { height: auto; }

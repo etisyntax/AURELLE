@@ -23,11 +23,7 @@ export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRo
     directions: b.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AURÉLLE ${b.street}, ${b.area}`)}`,
   }));
   return (
-    <section id="cities" className="scroll-mt-6 pt-20 md:pt-[120px]">
-      <div className="wrap grid items-end gap-7 md:grid-cols-12 md:gap-6">
-        <h2 className={`${h2} text-[40px] leading-none md:col-span-7 md:text-[72px]`}>Three rooms, <em>one</em> kitchen.</h2>
-        <p className="text-taupe md:col-span-4 md:col-start-9">Each AURÉLLE is shaped by its city. The menu travels with us.</p>
-      </div>
+    <section className="bg-midnight">
       <CitySwitcher cities={cities} hours={hours} />
     </section>
   );
@@ -53,7 +49,7 @@ export function MenuCard({ dishes, total }: { dishes: MenuItem[]; total: number 
 
 export function Kitchen() {
   return (
-    <section id="story" className="scroll-mt-6 py-20 md:py-[150px]">
+    <section className="bg-midnight py-28 md:py-[130px]">
       <div className="wrap grid items-center gap-8 md:grid-cols-12 md:gap-6">
         <Picture src={CHEF_PHOTO} alt="A chef finishing a plate by hand" label="Chef portrait" className="aspect-[4/5] md:col-span-4" sizes="(min-width: 860px) 30vw, 100vw" />
         <div className="md:col-span-7 md:col-start-6">
