@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { Picture } from "@/components/editorial/Picture";
 import { CHEF_PHOTO, CITY_PHOTOS } from "@/lib/photos";
-import { BranchStatus } from "@/components/home/OpenStatus";
+import { CitySwitcher } from "@/components/home/CitySwitcher";
 import { whatsappLink } from "@/components/home/Hero";
 import { MenuCardView } from "@/components/home/MenuCardView";
 import { formatNaira } from "@/lib/money";
@@ -18,40 +17,18 @@ const MOODS: Record<string, string> = {
 };
 
 export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRow[] }) {
+  const cities = branches.map((b) => ({
+    slug: b.slug, city: b.city, mood: MOODS[b.slug], photo: CITY_PHOTOS[b.slug],
+    address: `${b.street}, ${b.area.replace(`, ${b.city}`, "")}`, whatsapp: whatsappLink(b),
+    directions: b.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AURÉLLE ${b.street}, ${b.area}`)}`,
+  }));
   return (
-    <section id="cities" className="scroll-mt-6 py-20 md:py-[140px]">
-      <div className="wrap">
-        <div className="grid items-end gap-7 md:grid-cols-12 md:gap-6">
-          <h2 className={`${h2} text-[40px] leading-none md:col-span-7 md:text-[72px]`}>Three rooms, <em>one</em> kitchen.</h2>
-          <p className="text-taupe md:col-span-4 md:col-start-9">Each AURÉLLE is shaped by its city. The menu travels with us.</p>
-        </div>
-        <div className="no-scrollbar -mr-5 mt-12 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pr-5 md:mr-0 md:mt-16 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:pr-0">
-          {branches.map((b) => {
-            const directions = b.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AURÉLLE ${b.street}, ${b.area}`)}`;
-            return (
-              <article key={b.slug} className="w-[82%] flex-none snap-start md:w-auto">
-                <div className="zoom-wrap relative aspect-[4/5] md:aspect-[3/4]">
-                  <Picture src={CITY_PHOTOS[b.slug]} alt={`The AURÉLLE ${b.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="(min-width: 860px) 30vw, 82vw" />
-                  <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,0)_45%,rgba(16,16,16,0.88)_100%)]" />
-                  <div className="absolute inset-x-6 bottom-[22px]">
-                    {MOODS[b.slug] && <p className="text-xs text-ivory/75">{MOODS[b.slug]}</p>}
-                    <h3 className="mt-1.5 font-display text-5xl font-light leading-none">{b.city}</h3>
-                  </div>
-                </div>
-                <div className="border-b border-ivory/12 py-[18px]">
-                  <p className="text-sm text-taupe">{b.street}, {b.area.replace(`, ${b.city}`, "")}</p>
-                  <div className="mt-1.5"><BranchStatus hours={hours} /></div>
-                </div>
-                <div className="eyebrow flex flex-wrap gap-x-[22px] gap-y-1 pt-3 text-[11px] tracking-[0.22em]">
-                  <Link href={`/reservations?branch=${b.slug}`} className="lnk inline-flex min-h-11 items-center">Book</Link>
-                  <a href={whatsappLink(b)} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">WhatsApp</a>
-                  <a href={directions} target="_blank" rel="noopener noreferrer" className="lnk inline-flex min-h-11 items-center">Directions</a>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+    <section id="cities" className="scroll-mt-6 pt-20 md:pt-[120px]">
+      <div className="wrap grid items-end gap-7 md:grid-cols-12 md:gap-6">
+        <h2 className={`${h2} text-[40px] leading-none md:col-span-7 md:text-[72px]`}>Three rooms, <em>one</em> kitchen.</h2>
+        <p className="text-taupe md:col-span-4 md:col-start-9">Each AURÉLLE is shaped by its city. The menu travels with us.</p>
       </div>
+      <CitySwitcher cities={cities} hours={hours} />
     </section>
   );
 }
@@ -82,7 +59,7 @@ export function Kitchen() {
         <div className="md:col-span-7 md:col-start-6">
           <p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p>
           <p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p>
-          <p className="mt-7 max-w-[460px] text-taupe">The technique is classical. The flavour is home.</p>
+          <p className="mt-7 max-w-[460px] text-taupe">Produce comes from Nigerian markets each morning. Technique is classical; the flavour is home.</p>
         </div>
       </div>
     </section>

@@ -27,7 +27,8 @@ const scenes = (p: FilmPhotos): Scene[] => [
   { src: p.prawns, width: [1100, 1700], phone: [[0.503, 0.99, 2], [0.503, 0.94, 1.6]],
     laptop: (a) => [[0.503 + 0.17 * 1.1 * a, 0.7565, 1.1], [0.503 + 0.17 * 0.9 * a, 0.7565, 0.9]] },
   { src: p.drink, width: [1100, 1700], phone: [[0.5, 0.86, 1.4], [0.5, 0.94, 1.2]],
-    laptop: (a) => [[0.5 - 0.18 * 1.06 * a, 0.8, 1.06], [0.5 - 0.18 * 0.92 * a, 0.81, 0.92]] },
+    // Never past the right edge of the picture, however wide the screen.
+    laptop: (a) => [1.06, 0.92].map((h, i): View => [Math.min(0.5 - 0.18 * h * a, 1 - (h * a) / 2), 0.8 + i * 0.01, h]) as [View, View] },
 ];
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -187,12 +188,13 @@ export function startFilm(canvas: HTMLCanvasElement, { photos, family, progress,
       const tall = aspect < 0.9, font = (s: number) => `500 ${s}px ${family}`;
       wx.textAlign = "center"; wx.textBaseline = "alphabetic"; wx.fillStyle = "#fff"; wx.font = font(100);
       const layout = (letters: string[]) => {
-        const ws = letters.map((c) => wx.measureText(c).width / 100 + 0.1), total = ws.reduce((a, b) => a + b); let x = -total / 2;
+        const ws = letters.map((c) => wx.measureText(c).width / 100 + 0.24), total = ws.reduce((a, b) => a + b); let x = -total / 2;
         return { total, xs: ws.map((v) => { x += v; return x - v / 2; }) };
       };
       const full = layout(ALL), kept = layout(KEPT);
-      const size = Math.min((W * (tall ? 0.88 : 0.66)) / full.total, H * 0.62), grow = mix(1, tall ? 1.16 : 1.12, ramp(0.2, 0.3, now));
-      const base = H * (tall ? 0.68 : 0.8), go = ramp(CUTS[0], 0.215, now), slide = ramp(0.19, 0.285, now), out = ramp(0.335, 0.385, now);
+      // Always smaller than the headings (.film-title), however large the screen.
+      const css = canvas.clientWidth, size = clamp(css * (tall ? 0.088 : 0.04), 32, 60) * (W / css), grow = mix(1, tall ? 1.16 : 1.12, ramp(0.2, 0.3, now));
+      const base = H * (tall ? 0.66 : 0.68), go = ramp(CUTS[0], 0.215, now), slide = ramp(0.19, 0.285, now), out = ramp(0.335, 0.385, now);
       wx.font = font(size * grow);
       ALL.forEach((c, i) => {
         const inn = ramp(0.05 + i * 0.005, 0.085 + i * 0.005, now), keep = i - 2;

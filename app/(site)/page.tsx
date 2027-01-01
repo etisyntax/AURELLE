@@ -1,7 +1,7 @@
 import { Hero } from "@/components/home/Hero";
 import { FILM_DISH_SLUGS } from "@/lib/film-dishes";
 import { Cities, MenuCard, Kitchen, HOME_DISH_SLUGS } from "@/components/home/Sections";
-import { KitchenDay } from "@/components/home/KitchenDay";
+import { FadeSection } from "@/components/home/FadeSection";
 import { Experiences } from "@/components/home/Experiences";
 import { Reviews } from "@/components/home/Reviews";
 import { getBranches, getMenuCount, getOpeningHours, getReviews, getSignatureDishes } from "@/lib/data/public";
@@ -19,12 +19,11 @@ export default async function HomePage() {
     <>
       <Hero branches={branches} hours={hours} dishes={filmDishes} />
       <main>
-        <Cities branches={branches} hours={hours} />
-        {dishes.length > 0 && <MenuCard dishes={dishes} total={total} />}
-        <KitchenDay />
-        <Kitchen />
-        <Experiences />
-        <Reviews reviews={reviews} />
+        <FadeSection><Cities branches={branches} hours={hours} /></FadeSection>
+        {dishes.length > 0 && <FadeSection><MenuCard dishes={dishes} total={total} /></FadeSection>}
+        <FadeSection><Kitchen /></FadeSection>
+        <FadeSection><Experiences /></FadeSection>
+        <FadeSection><Reviews reviews={reviews} /></FadeSection>
       </main>
     </>
   );
