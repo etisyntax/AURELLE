@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Picture } from "@/components/editorial/Picture";
+import { Reveal } from "@/components/home/Reveal";
 import { EXPERIENCE_PHOTOS } from "@/lib/photos";
 
 const EXPERIENCES = [
@@ -19,13 +20,13 @@ export function Experiences() {
   const [active, setActive] = useState(0);
   const current = EXPERIENCES[active];
   return (
-    <section className="bg-brown pb-32 pt-28 md:pb-20 md:pt-[116px]">
+    <section id="experiences" className="bg-brown pb-32 pt-28 md:pb-20 md:pt-[116px]">
       <div className="wrap grid items-start gap-8 md:grid-cols-12 md:gap-6">
         <div className="md:col-span-6">
-          <h2 className="text-balance font-display text-[40px] font-light leading-none md:text-[72px]">An evening for every <em>occasion</em>.</h2>
+          <Reveal><h2 className="text-balance font-display text-[40px] font-light leading-none md:text-[72px]">An evening for every <em>occasion</em>.</h2></Reveal>
           <ul className="mt-[52px] border-b border-ivory/15">
             {EXPERIENCES.map((e, i) => (
-              <li key={e.slug}>
+              <Reveal as="li" key={e.slug} delay={(i % 3) * 0.08}>
                 <Link
                   href={e.href} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)}
                   className="row grid grid-cols-[1fr_auto] items-center gap-4 border-t border-ivory/15 py-5 md:py-[22px]"
@@ -36,16 +37,16 @@ export function Experiences() {
                   </span>
                   <span aria-hidden className="arrow text-xl">→</span>
                 </Link>
-              </li>
+              </Reveal>
             ))}
           </ul>
         </div>
-        <div className="sticky top-28 hidden md:col-span-5 md:col-start-8 md:block">
+        <Reveal delay={0.16} className="sticky top-28 hidden md:col-span-5 md:col-start-8 md:block">
           <Picture src={EXPERIENCE_PHOTOS[current.slug]} alt={`${current.title} at AURÉLLE`} label="Experience photograph" tone="brown" className="aspect-[4/5]" sizes="35vw" />
           <p className="mt-[22px] font-display text-[32px] leading-[1.1]">{current.title}</p>
           <p className="mt-1.5 text-[#cfc4b5]">{current.line}</p>
           <Link href={current.href} className="btn-gold mt-[22px] min-h-[52px] px-[26px]">{current.cta}</Link>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

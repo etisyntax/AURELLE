@@ -2,6 +2,7 @@ import { Picture } from "@/components/editorial/Picture";
 import { CHEF_PHOTO, CITY_PHOTOS } from "@/lib/photos";
 import { CitySwitcher } from "@/components/home/CitySwitcher";
 import { whatsappLink } from "@/components/home/Hero";
+import { Reveal } from "@/components/home/Reveal";
 import { MenuCardView } from "@/components/home/MenuCardView";
 import { formatNaira } from "@/lib/money";
 import type { Branch, MenuItem } from "@/lib/data/public";
@@ -23,7 +24,7 @@ export function Cities({ branches, hours }: { branches: Branch[]; hours: HoursRo
     directions: b.maps_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`AURÉLLE ${b.street}, ${b.area}`)}`,
   }));
   return (
-    <section className="bg-midnight">
+    <section id="cities" className="bg-midnight">
       <CitySwitcher cities={cities} hours={hours} />
     </section>
   );
@@ -49,13 +50,15 @@ export function MenuCard({ dishes, total }: { dishes: MenuItem[]; total: number 
 
 export function Kitchen() {
   return (
-    <section className="bg-midnight py-28 md:py-[130px]">
+    <section id="story" className="bg-midnight py-28 md:py-[130px]">
       <div className="wrap grid items-center gap-8 md:grid-cols-12 md:gap-6">
-        <Picture src={CHEF_PHOTO} alt="A chef finishing a plate by hand" label="Chef portrait" className="aspect-[4/5] md:col-span-4" sizes="(min-width: 860px) 30vw, 100vw" />
+        <Reveal className="md:col-span-4">
+          <Picture src={CHEF_PHOTO} alt="A chef finishing a plate by hand" label="Chef portrait" className="aspect-[4/5]" sizes="(min-width: 860px) 30vw, 100vw" />
+        </Reveal>
         <div className="md:col-span-7 md:col-start-6">
-          <p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p>
-          <p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p>
-          <p className="mt-7 max-w-[460px] text-taupe">Produce comes from Nigerian markets each morning. Technique is classical; the flavour is home.</p>
+          <Reveal delay={0.08}><p className={`${h2} text-[30px] italic leading-[1.1] md:text-[58px]`}>“We cook with restraint, so the ingredient speaks first.”</p></Reveal>
+          <Reveal delay={0.16}><p className="eyebrow mt-8 tracking-[0.24em]">Tobi Adeyemi <span className="text-taupe">· Executive Chef</span></p></Reveal>
+          <Reveal delay={0.24}><p className="mt-7 max-w-[460px] text-taupe">Produce comes from Nigerian markets each morning. Technique is classical; the flavour is home.</p></Reveal>
         </div>
       </div>
     </section>

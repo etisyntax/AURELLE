@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Picture } from "@/components/editorial/Picture";
+import { Reveal } from "@/components/home/Reveal";
 import { BranchStatus } from "@/components/home/OpenStatus";
 import type { HoursRow } from "@/lib/hours";
 
@@ -20,8 +21,8 @@ export function CitySwitcher({ cities, hours }: { cities: City[]; hours: HoursRo
   return (
     <div className="relative min-h-[max(100vh,600px)]">
       <div className="wrap pointer-events-none absolute inset-x-0 top-[104px] z-20 md:top-[108px] lg:flex lg:items-end lg:justify-between">
-        <h2 className="text-balance font-display text-[38px] font-light leading-none md:text-[clamp(44px,4vw,60px)]">Three rooms, <em>one</em> kitchen.</h2>
-        <div role="tablist" aria-label="Choose a city" className="pointer-events-auto mt-5 flex gap-7 md:gap-11 lg:mt-0">
+        <Reveal><h2 className="text-balance font-display text-[38px] font-light leading-none md:text-[clamp(44px,4vw,60px)]">Three rooms, <em>one</em> kitchen.</h2></Reveal>
+        <Reveal delay={0.08} className="mt-5 lg:mt-0"><div role="tablist" aria-label="Choose a city" className="pointer-events-auto flex gap-7 md:gap-11">
           {cities.map((c, i) => (
             <button
               key={c.slug} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`city-tab-${c.slug}`}
@@ -35,7 +36,7 @@ export function CitySwitcher({ cities, hours }: { cities: City[]; hours: HoursRo
               {c.city}
             </button>
           ))}
-        </div>
+        </div></Reveal>
       </div>
 
       <div
@@ -55,22 +56,22 @@ export function CitySwitcher({ cities, hours }: { cities: City[]; hours: HoursRo
               key={c.slug} role="tabpanel" id={`city-${c.slug}`} aria-labelledby={`city-tab-${c.slug}`} inert={!on}
               className={`relative col-start-1 row-start-1 flex items-end transition-opacity duration-700 ease-out ${on ? "z-10 opacity-100" : "opacity-0"}`}
             >
-              <div className={`absolute inset-0 transition-transform duration-[1400ms] ease-out motion-reduce:transform-none ${on ? "scale-100" : "scale-[1.06]"}`}>
+              <Reveal still className="absolute inset-0"><div className={`absolute inset-0 transition-transform duration-[1400ms] ease-out motion-reduce:transform-none ${on ? "scale-100" : "scale-[1.06]"}`}>
                 <Picture src={c.photo} alt={`The AURÉLLE ${c.city} dining room`} label="Room photo" labelPosition="top-left" className="!absolute inset-0 bg-[#1b1511]" sizes="100vw" />
-              </div>
+              </div></Reveal>
               <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,16,.84)_0%,rgba(16,16,16,.58)_24%,rgba(16,16,16,.06)_46%,rgba(16,16,16,.5)_70%,rgba(16,16,16,.92)_100%)]" />
               <div className="wrap relative w-full pb-[calc(100lvh-100svh+108px)] md:flex md:items-end md:justify-between md:gap-10 md:pb-11">
-                <div>
+                <Reveal>
                   {c.mood && <p className="text-sm text-ivory/80">{c.mood}</p>}
                   <h3 className="mt-1.5 font-display text-[54px] font-light leading-[.95] md:text-[clamp(72px,7.4vw,112px)]">{c.city}</h3>
                   <p className="mt-4 text-[15px] text-ivory/80">{c.address}</p>
                   <div className="mt-1.5"><BranchStatus hours={hours} /></div>
-                </div>
-                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-0 md:gap-x-8">
+                </Reveal>
+                <Reveal delay={0.08} className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-0 md:gap-x-8">
                   <Link href={`/reservations?branch=${c.slug}`} className="btn-gold min-h-[52px] px-8">Book</Link>
                   <a href={c.whatsapp} target="_blank" rel="noopener noreferrer" className="lnk eyebrow inline-flex min-h-11 items-center">WhatsApp</a>
                   <a href={c.directions} target="_blank" rel="noopener noreferrer" className="lnk eyebrow inline-flex min-h-11 items-center">Directions</a>
-                </div>
+                </Reveal>
               </div>
             </div>
           );

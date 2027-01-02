@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { ramp, type FilmPhotos } from "@/lib/film";
 import { FILM_DISH_SLUGS } from "@/lib/film-dishes";
-import { SCENE } from "@/lib/scenes";
 import { formatNaira } from "@/lib/money";
 import type { MenuItem } from "@/lib/data/public";
 
@@ -46,11 +45,7 @@ export function Film({ photos, dishes, opening, poster }: {
     const shown: number[] = [];
     let stop = () => {}, cancelled = false;
 
-    // The film's last stretch of track belongs to the section that arrives over it.
-    const progress = () => {
-      const extra = document.documentElement.classList.contains("scenes") ? SCENE * cv.offsetHeight : 0;
-      return Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight - extra)));
-    };
+    const progress = () => Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - innerHeight)));
     const place = (p: number) => captions.forEach((c, i) => {
       const [a, b, out, gone] = TIMES[i];
       const v = Number(((i ? ramp(a, b, p) : 1) * (1 - ramp(out, gone, p))).toFixed(3));
@@ -62,7 +57,10 @@ export function Film({ photos, dishes, opening, poster }: {
       const inner = c.firstElementChild as HTMLElement | null;
       if (i && inner) inner.style.transform = v === 1 ? "" : `translateY(${((1 - v) * (p < b ? 22 : -22)).toFixed(1)}px)`;
     });
-    const still = () => { stop(); stop = () => {}; setState("still"); captions.forEach((c) => c.removeAttribute("style")); shown.length = 0; };
+    const still = () => { stop(); stop = () => {}; setState("still"); captions.forEach((c) => c.removeAttribute("style")); shown.length = 0;
+      // The page just became much shorter, so a link to a section has to be followed again.
+      if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" }));
+    };
 
     const begin = async () => {
       if (calm.matches) return still();

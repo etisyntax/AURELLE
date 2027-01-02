@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Picture } from "@/components/editorial/Picture";
+import { Reveal } from "@/components/home/Reveal";
 
 type Dish = { id: string; name: string; note: string | null; price: string; available: boolean; photo?: string | null; alt: string };
 
@@ -13,9 +14,9 @@ export function MenuCardView({ dishes, total, first }: { dishes: Dish[]; total: 
   const [seen, setSeen] = useState<number[]>([first]);
   const show = (i: number) => { setActive(i); setSeen((s) => (s.includes(i) ? s : [...s, i])); };
   return (
-    <section className="bg-ivory pb-32 pt-28 text-brown md:pb-20 md:pt-[116px]">
+    <section id="menu" className="bg-ivory pb-32 pt-28 text-brown md:pb-20 md:pt-[116px]">
       <div className="wrap grid items-center gap-12 md:grid-cols-12 md:gap-6">
-        <figure className="md:col-span-6">
+        <Reveal as="figure" className="md:col-span-6">
           <div className="relative aspect-[4/5] overflow-hidden bg-[#e5dccd]">
             {seen.map((i) => (
               <Picture
@@ -27,13 +28,13 @@ export function MenuCardView({ dishes, total, first }: { dishes: Dish[]; total: 
           <figcaption className="mt-3.5 text-[11px] tracking-[0.14em] text-[#6b5a4e]">
             <span className="text-[#8a6a35]">ABOVE</span>&nbsp;&nbsp;{dishes[active].name}
           </figcaption>
-        </figure>
+        </Reveal>
         <div className="md:col-span-5 md:col-start-8">
-          <h2 className="text-balance font-display text-[40px] font-light leading-none text-midnight md:text-[64px]">Tonight, in <em>short</em>.</h2>
+          <Reveal><h2 className="text-balance font-display text-[40px] font-light leading-none text-midnight md:text-[64px]">Tonight, in <em>short</em>.</h2></Reveal>
           <ul className="mt-11 border-b border-brown/[0.14]">
             {dishes.map((d, i) => (
-              <li key={d.id} className={`border-t border-brown/[0.14] ${d.available ? "" : "opacity-55"}`}>
-                <button type="button" onMouseEnter={() => show(i)} onFocus={() => show(i)} onClick={() => show(i)} aria-pressed={i === active} className="block w-full py-4 text-left">
+              <Reveal as="li" key={d.id} delay={(i % 3) * 0.08} className="border-t border-brown/[0.14]">
+                <button type="button" onMouseEnter={() => show(i)} onFocus={() => show(i)} onClick={() => show(i)} aria-pressed={i === active} className={`block w-full py-4 text-left ${d.available ? "" : "opacity-55"}`}>
                   <span className="flex items-baseline gap-3">
                     <span className={`font-display text-[22px] transition-colors duration-200 md:text-[25px] ${i === active ? "text-[#8a6a35]" : "text-midnight"}`}>{d.name}</span>
                     <span className="dots" aria-hidden />
@@ -41,13 +42,13 @@ export function MenuCardView({ dishes, total, first }: { dishes: Dish[]; total: 
                   </span>
                   <span className="mt-0.5 block text-[13px] text-[#6b5a4e]">{d.note}</span>
                 </button>
-              </li>
+              </Reveal>
             ))}
           </ul>
-          <div className="mt-9 flex flex-wrap items-center gap-7">
+          <Reveal delay={0.08} className="mt-9 flex flex-wrap items-center gap-7">
             <Link href="/menu" className="btn-dark">{total ? `Full menu, ${total} dishes` : "Full menu"}</Link>
             <Link href="/order" className="lnk eyebrow pb-[5px] text-midnight">Order for delivery</Link>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>
